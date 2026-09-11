@@ -1,0 +1,156 @@
+"""Author an editable layered Blender scene from the supplied SVG shapes."""
+import bpy
+import json
+import math
+from pathlib import Path
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
+
+ROOT = Path(__file__).resolve().parents[1]
+SHAPES = json.loads((ROOT / 'tools/reference_shapes.json').read_text())
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(ROOT / 'web/assets/zen_base.glb'))
+materials = {}
+
+
+def material(color):
+    if color in materials:
+        return materials[color]
+    rgb = [int(color[i:i+2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055)**2.4 for c in rgb]
+    mat = bpy.data.materials.new('ink_' + color[1:])
+    mat.diffuse_color = (*linear, 1)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    nodes.clear()
+    out = nodes.new('ShaderNodeOutputMaterial')
+    emission = nodes.new('ShaderNodeEmission')
+    emission.inputs['Color'].default_value = (*linear, 1)
+    mat.node_tree.links.new(emission.outputs[0], out.inputs['Surface'])
+    materials[color] = mat
+    return mat
+
+
+def geometry(name, paths, transform, parent=None, override=None):
+    vertices, faces, colors = [], [], []
+    palette = []
+    for order, ident in enumerate(paths):
+        item = SHAPES['path' + str(ident)]
+        color = override or item['color']
+        if color not in palette:
+            palette.append(color)
+        for loop in item['loops']:
+            points = [Vector(transform(x, y, order)) for x, y in loop]
+            for triangle in tessellate_polygon([points]):
+                start = len(vertices)
+                vertices.extend(tuple(points[v] if isinstance(v, int) else v) for v in triangle)
+                faces.append((start, start+1, start+2))
+                colors.append(palette.index(color))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    for color in palette:
+        mesh.materials.append(material(color))
+    for polygon, color in zip(mesh.polygons, colors):
+        polygon.material_index = color
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def card(name, ids, depth, x, z, scale, origin, parent=None, color=None):
+    return geometry(name, ids, lambda a,b,i: ((a-origin[0])*scale+x, depth-i*.003, (b-origin[1])*scale+z), parent, color)
+
+
+def pivot(name, location):
+    obj = bpy.data.objects.new(name, None)
+    obj.location = location
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def sway(obj, amplitude, period, phase=0):
+    for frame in range(1, 721, 6):
+        obj.rotation_euler.y = math.sin((frame-1)/60 * math.tau/period + phase) * amplitude
+        obj.keyframe_insert(data_path='rotation_euler', frame=frame)
+    obj.rotation_euler.y = math.sin(phase)*amplitude
+    obj.keyframe_insert(data_path='rotation_euler', frame=721)
+
+
+# Same transforms and depths as Claude's scene. Only the mountain contours change.
+for name, ident in [('mtn_far',26), ('mtn_near',28)]:
+    old = bpy.data.objects.get(name)
+    if old:
+        coords = [v.co for v in old.data.vertices]
+        lo = [min(v[i] for v in coords) for i in range(3)]
+        hi = [max(v[i] for v in coords) for i in range(3)]
+        points = [p for loop in SHAPES['path'+str(ident)]['loops'] for p in loop]
+        sx0, sx1 = min(p[0] for p in points), max(p[0] for p in points)
+        sy0, sy1 = min(p[1] for p in points), max(p[1] for p in points)
+        vertical = 1 if hi[1]-lo[1] > hi[2]-lo[2] else 2
+        def remap(x,y,i):
+            point = [(lo[j]+hi[j])/2 for j in range(3)]
+            point[0] = lo[0]+(x-sx0)/(sx1-sx0)*(hi[0]-lo[0])
+            if x-sx0 < 1:
+                point[0] -= 180
+            if sx1-x < 1:
+                point[0] += 180
+            point[vertical] = lo[vertical]+(y-sy0)/(sy1-sy0)*(hi[vertical]-lo[vertical])
+            return point
+        replacement = geometry('temporary', [ident], remap)
+        old.data = replacement.data
+        bpy.data.objects.remove(replacement, do_unlink=True)
+
+# Architecture occupies a side bank, not the central stone lane.
+card('ref_pagoda',range(170,312,2),32,-3.9,-1.48,.0027,(9450,1703))
+card('ref_far_wood',range(34,130,2),48,-29,-1.5,.006,(7015,2260),color='#777582')
+
+# Foreground trees have rooted pivots. Each is an independently editable object.
+for name,ids,depth,x,z,scale,origin,amp in [
+    ('ref_cypress_right',[320,322],-1,4.4,-1.5,.0028,(13300,0),.009),
+    ('ref_cypress_outer',[312,314],2,7,-1.5,.0028,(14100,0),.007),
+    ('ref_tree_left',range(450,472,2),4,-5.9,-1.5,.0026,(7900,0),.012),
+]:
+    root = pivot(name+'_root',(x,depth,z))
+    card(name,ids,0,0,0,scale,origin,parent=root)
+    sway(root,amp,12)
+
+# Sakura branches are static, flowers move around points on those branches.
+S=.00265
+OX, OY = 7085, 5000
+TX,TZ,DEPTH=-6.6,10.3,-3
+card('ref_sakura_trunk',[472],DEPTH,TX,TZ,S,(OX,OY))
+blossoms = list(range(474,566,2)) + list(range(628,728,2))
+for k in range(6):
+    ids = [n for n in blossoms if int((sum(p[0] for loop in SHAPES['path'+str(n)]['loops'] for p in loop)/sum(len(loop) for loop in SHAPES['path'+str(n)]['loops'])-7000)/850)%6==k]
+    if not ids:
+        continue
+    points=[p for n in ids for loop in SHAPES['path'+str(n)]['loops'] for p in loop]
+    cx=sum(p[0] for p in points)/len(points)
+    cy=sum(p[1] for p in points)/len(points)-65
+    root=pivot('ref_blossom_joint_'+str(k),((cx-OX)*S+TX,DEPTH-.10,(cy-OY)*S+TZ))
+    card('ref_sakura_flowers_'+str(k),ids,0,0,0,S,(cx,cy),parent=root,color=['#E5BDC9','#EDCAD4','#F3D7DD'][k%3])
+    sway(root,.018,12,k*.6)
+
+# Ripple geometry sits on the horizontal water surface, with slow closed-loop motion.
+for k in range(5):
+    root=pivot('ref_ripple_root_'+str(k),(0,0,0))
+    geometry('ref_ripple_'+str(k),[132+2*k,144+2*k],lambda x,y,i:((x-10800)*.012,(y-1000)*.04,-1.47-k*.001),root,override='#B4AFBF')
+    for frame in (1,181,361,541,721):
+        root.location.y=math.sin((frame-1)/720*math.tau+k)*.35
+        root.keyframe_insert(data_path='location',frame=frame)
+
+# Side banks lie in the world floor; their straight far edges remain behind foliage.
+geometry('ref_bank_left',[164],lambda x,y,i:(-(x-10913)*.008-3.4,(y-1268)*.04-4,-1.46),override='#C99DAD')
+geometry('ref_bank_right',[164],lambda x,y,i:((x-10913)*.008+3.4,(y-1268)*.04-4,-1.46),override='#D4A4AD')
+
+scene=bpy.context.scene
+scene.frame_start=1
+scene.frame_end=721
+scene.render.fps=60
+scene.frame_set(1)
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'zen_reference.blend'))
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'web/assets/zen_scene.glb'),export_format='GLB',export_animations=True,export_frame_range=True,export_force_sampling=True)
+print('SCENE_SAVED',len(bpy.data.objects),'objects',len(materials),'colors')

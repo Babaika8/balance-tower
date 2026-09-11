@@ -135,6 +135,32 @@ verdict, and consequence. Read this file before any substantial project work.
   streams. Start, five-drop gameplay, multiple climb heights, and motion between
   timed screenshots were checked locally.
 - User verdict: pending live Telegram review.
+
+## Checkpoint 18 - Reference garden integrated into the complete game
+
+- The user approved the new vector-reference direction and requested replacement
+  of Zen only, not a switch from the full game to the standalone Claude demo.
+- Source baseline remains main commit 2cbaa70. Only `_setup_background` and
+  `_stone_visual` changed in `game.gd`; physics, ads, leaderboard, boosts and
+  scene-switch handlers are unchanged.
+- New `zen_reference_world.gd` uses the existing SubViewport integration pattern
+  to display the Blender-authored GLB, its separate animation clips and the
+  approved palette. Camera2D drives only the visual camera offset.
+- Foreground is one green clearing; banks and water stripes are hidden. There
+  is no visible pedestal. Contrast-enhanced stones retain their collision size.
+- Editable Blender file, vector extraction/build tools and source contours are
+  retained in `art_review/claude-reference`; runtime GLB lives in
+  `assets/skins/zen/reference`.
+- The user's slow-loading report exposed old unused resources in the all-assets
+  export. Selected-resource export now explicitly includes the three active
+  skins and dynamic resources. PCK is 1,430,460 bytes; the engine WASM remains
+  37,700,666 bytes. Source artwork was not deleted.
+- Verified: native startup and one placement for each skin; Web startup,
+  placement, and switching Zen -> Diner -> Airport -> Zen, with no script errors.
+  Production API requests were intercepted during local tests. Real rewarded
+  advertising in Telegram and real-phone performance are not yet verified.
+- Publication target is the existing root GitHub Pages address used by Telegram.
+  Existing publication history and the prior `/zen/` page must not be deleted.
 - Consequence: this is the first deployable object-animation baseline. It does
   not modify stone physics. Further art passes should replace or refine actual
   Blender objects instead of returning to sliced PNG overlays or distortion.

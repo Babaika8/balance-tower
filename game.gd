@@ -229,11 +229,10 @@ func _setup_background() -> void:
 		_setup_airport()
 		return
 	if ZEN_START_PROTOTYPE:
-		var prototype := preload("res://zen_diorama.tscn").instantiate()
+		var prototype := preload("res://zen_reference_world.gd").new()
 		add_child(prototype)
-		# The final authored plate opens into blue sky. Matching the clear color
-		# keeps very tall towers from revealing a dark technical void above it.
-		RenderingServer.set_default_clear_color(Color("172B62"))
+		# Blender artwork replaces only Zen; gameplay and the other skins stay shared.
+		RenderingServer.set_default_clear_color(Color("92B2AC"))
 		return
 	# Оригинальная сцена (EPS-референс) как фон. Режим COVER сам адаптирует под любой
 	# экран: на узком/портретном сужается по бокам, на широком показывает целиком.
@@ -2223,6 +2222,19 @@ func _stone_visual(size: Vector2, base: Color, idx: int) -> Node2D:
 		return _make_pancake(size, idx)
 	if skin == 2:
 		return _make_suitcase(size, idx)
+	if ZEN_START_PROTOTYPE:
+		var node := Node2D.new()
+		var face := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("715563") if idx % 2 else Color("354D50")
+		style.set_corner_radius_all(int(size.y * 0.34))
+		style.anti_aliasing = true
+		face.add_theme_stylebox_override("panel", style)
+		face.position = -size * 0.5
+		face.size = size
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.add_child(face)
+		return node
 	return _make_zen_stone(size, idx)
 
 # Блинчик 3 видов: 0 классический+клён, 1 шоколадный+сгущёнка (слева), 2 ягодный+джем.
