@@ -1,5 +1,11 @@
 # Zen animation decision ledger
 
+## Checkpoint 24 - wind and ink
+
+Keep the open grass strokes rooted: rotating whole rows moves the bases.
+Colour contrast alone cannot separate a pale cloud from the sun. Keep each
+cloud's ink attached, and check overlapping silhouettes at 7, 10 and 14.
+
 ## Checkpoint 22 - rounded sakura
 
 Study 3 plus the original reference: simple angular wood, clustered circles,

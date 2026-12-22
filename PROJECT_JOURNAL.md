@@ -369,3 +369,16 @@ verdict, and consequence. Read this file before any substantial project work.
   use a lighter line in the same hue for the rendered Zen landscape.
 - Checked mobile ascent including sunset and night, browser rendering and
   gameplay regression. No gameplay or camera changes. Device review pending.
+
+## Checkpoint 24 - Rooted grass and overlapping silhouettes
+
+- Player reported jittering tufts and outlines disappearing across the sun.
+  Replaced six rotating groups with open single and double peaks. The wind
+  shader displaces vertices in proportion to height above the soil.
+- Cloud, sun and ridge contours now travel with their parent geometry.
+  Cloud pairs have separate depths; no reliance on contrast alone.
+- Inspected portrait overlaps at 7, 10 and 14 stones and the night palette.
+  Sampled one tuft over six seconds at 390x844: the base stayed at x=133
+  while the upper stroke moved between x=136 and 142. Web portrait touch
+  placement, desktop rendering and gameplay regression passed. Actual
+  Telegram device and player feedback pending.

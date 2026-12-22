@@ -34,6 +34,7 @@ var _flowers: Array[Node3D] = []
 var _night := 0.0
 var _last_height := -1.0
 var _lamps: Array[Dictionary] = []
+var _grass: ShaderMaterial
 var _moon_material: StandardMaterial3D
 var _time := 0.0
 
@@ -136,6 +137,29 @@ void fragment() {
 	return material
 
 
+func _grass_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform float seconds;
+uniform vec4 grass_color : source_color;
+
+void vertex() {
+	float phase = seconds - VERTEX.x * 0.21 - VERTEX.z * 0.1;
+	float wind = 0.19 * sin(phase * 1.05) + 0.07 * sin(phase * 1.58 - 0.6);
+	VERTEX.x += max(VERTEX.y, 0.0) * wind;
+}
+
+void fragment() {
+	ALBEDO = grass_color.rgb;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
+
+
 func _prepare_world(node: Node, authored: bool = false) -> void:
 	var node_name := String(node.name)
 	authored = authored or node_name.begins_with("ref_")
@@ -156,6 +180,8 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 		if node_name.begins_with("cloudhi_") or node_name.begins_with("cloudlo_"):
 			var high := node_name.begins_with("cloudhi_")
 			var index := node_name.get_slice("_", 1).to_int()
+			# Keep each cloud and its ink in front of the previous pair.
+			node.position.z += index * 0.12
 			if high:
 				# A second, higher cloud bank comes into view above Fuji.
 				node.position.y = [62.0, 40.0, 79.0, 17.0, 45.0, 72.0, 15.0, 59.0, 32.0][index % 9]
@@ -165,7 +191,10 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 				node.scale = Vector3(0.76, 0.48, 1.0)
 			_clouds.append({"node": node, "x": node.position.x,
 				"span": 45.0 if high else 36.0, "speed": (0.34 if high else 0.55) * (0.90 + index % 4 * 0.08)})
-	if node is MeshInstance3D:
+	if node_name == "ref_grass":
+		_grass = _grass_material()
+		node.material_override = _grass
+	elif node is MeshInstance3D:
 		for surface in node.mesh.get_surface_count():
 			var source := node.get_active_material(surface) as StandardMaterial3D
 			var mat := source.duplicate() as StandardMaterial3D if source else StandardMaterial3D.new()
@@ -217,6 +246,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_camera):
 		return
 	_time += delta
+	if _grass:
+		_grass.set_shader_parameter("seconds", _time)
 	var game := get_parent()
 	if not is_instance_valid(game.camera):
 		return
@@ -294,6 +325,8 @@ func _apply_atmosphere(climb_pixels: float) -> void:
 	var blend := smoothstep(PHASES[phase][0], PHASES[next][0], height)
 	var night := lerpf(PHASES[phase][5], PHASES[next][5], blend)
 	_night = night
+	if _grass:
+		_grass.set_shader_parameter("grass_color", Color("597E72").lerp(Color("25393C"), night))
 	if _moon_material:
 		_moon_material.albedo_color = Color(0.49, 0.57, 0.70, smoothstep(0.27, 1.0, night) * 0.20)
 	var sky_mid: Color = PHASES[phase][2].lerp(PHASES[next][2], blend)

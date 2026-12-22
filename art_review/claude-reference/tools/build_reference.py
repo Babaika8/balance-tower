@@ -81,7 +81,8 @@ def sway(obj, amplitude, delay=0, response=1):
         obj.keyframe_insert(data_path='rotation_euler', frame=frame)
 
 
-# Same transforms and depths as Claude's scene. Only the mountain contours change.
+# Keep the original boundary order before triangulating the mountain faces.
+ridge_loops = {}
 for name, ident in [('mtn_far',26), ('mtn_near',28)]:
     old = bpy.data.objects.get(name)
     if old:
@@ -101,6 +102,7 @@ for name, ident in [('mtn_far',26), ('mtn_near',28)]:
                 point[0] += 180
             point[vertical] = lo[vertical]+(y-sy0)/(sy1-sy0)*(hi[vertical]-lo[vertical])
             return point
+        ridge_loops[name] = [remap(x, y, 0) for x, y in points]
         replacement = geometry('temporary', [ident], remap)
         old.data = replacement.data
         bpy.data.objects.remove(replacement, do_unlink=True)
@@ -187,9 +189,7 @@ for k, (x, y, width, ids) in enumerate(sprays):
     card('ref_sakura_flowers_'+str(k), ids, 0, 0, 0, .0185*width/(max(xs)-min(xs)), center, parent=root)
     sway(root, .061, .18+.08*k, 2+k%3)
 
-# Small groups of tapered blades share a pivot at soil height, never the sky.
-rng=random.Random(174)
-def meadow(name, polygons, parent):
+def polygon_mesh(name, polygons, parent):
     vertices, faces, palette, indices=[],[],[],[]
     for color,points in polygons:
         if color not in palette:
@@ -206,35 +206,78 @@ def meadow(name, polygons, parent):
         mesh.materials.append(material(color))
     for poly,index in zip(mesh.polygons,indices):
         poly.material_index=index
+    return obj
 
 # Bridge the right saddle in world space, just above the meadow. Both
 # ends overlap the silhouettes so the camera cannot see under the firs.
-meadow('ref_wood_floor', [(forest_ink, [
+polygon_mesh('ref_wood_floor', [(forest_ink, [
     (2, 48, -1.42), (12, 48, -1.42), (12, 40.3, -1.42), (2, 40.3, -1.42)
 ])], None)
 
-for k in range(6):
-    blades,spots=[],[]
-    center=(k-2.5)*2.1
-    root=pivot('ref_meadow_root_'+str(k),(center,0,-1.49))
-    for _ in range(32):
-        x,y=rng.uniform(-1.04,1.04),rng.uniform(-22,8)
-        if abs(x+center)<1.9 and y>-6:
-            continue
-        h=rng.uniform(.09,.26)
-        for i in range(-2,3):
-            tip=h*rng.uniform(.6,1.3)*(1-.16*abs(i))
-            u=x+i*h*.15
-            c=rng.choice(['#739987','#699381','#A8C393','#BDD09C'])
-            blades.append((c,[(u-h*.11,y,0),(u+h*.11,y,0),(u+i*.24*h+.045,y,tip)]))
-        if rng.random()<.42:
-            u=x+.04
-            blades.append(('#FFE6BE',[(u-.035,y-.02,h),(u,y-.02,h+.052),(u+.035,y-.02,h),(u,y-.02,h-.052)]))
-        r=h*rng.uniform(.8,2.4)
-        spots.append((rng.choice(['#82A594','#9EBBA4']),[(x+center+math.cos(a)*r,y+math.sin(a)*r*.58,-1.488) for a in [i*math.tau/9 for i in range(9)]]))
-    meadow('ref_grass_'+str(k),blades,root)
-    meadow('ref_lawn_'+str(k),spots,None)
-    sway(root,.235,k*.16,3)
+# Build a continuous ribbon with shared corners, without closing open tufts.
+def stroke(points, width, closed=False):
+    points = [Vector(p) for p in points]
+    points = [p for i, p in enumerate(points) if not i or (p-points[i-1]).length > .0001]
+    if closed and (points[-1]-points[0]).length < .0001:
+        points.pop()
+    count = len(points)
+    normals = [(points[(i+1) % count]-points[i]).normalized().orthogonal()
+               for i in range(count if closed else count-1)]
+    pairs = []
+    for i, p in enumerate(points):
+        a = normals[i-1] if i or closed else normals[0]
+        b = normals[i % len(normals)] if closed else normals[min(i, len(normals)-1)]
+        miter = (a+b).normalized()
+        offset = miter * (.5*width / max(.45, miter.dot(b)))
+        pairs.append((p+offset, p-offset))
+    for i in range(len(normals)):
+        left, right = pairs[i]
+        end_left, end_right = pairs[(i+1) % count]
+        yield left, right, end_right, end_left
+
+
+# Bake contours into each moving silhouette so similar fills cannot erase its edge.
+# Measure the width after the game's non-uniform scaling of the cloud banks.
+for obj in list(bpy.context.scene.objects):
+    if not obj.name.startswith(('cloudhi_', 'cloudlo_', 'mtn_')) and obj.name != 'sun':
+        continue
+    sx, sz = 1, 1
+    if obj.name.startswith('cloudhi_'):
+        sz = .54
+    elif obj.name.startswith('cloudlo_'):
+        sx, sz = .76, .48
+    elif obj.name == 'sun':
+        sx = sz = .6
+    elif obj.name in ridge_loops:
+        sz = .39 if obj.name == 'mtn_far' else .82
+    boundary = ridge_loops.get(obj.name, (v.co for v in obj.data.vertices))
+    outline = [(x*sx, z*sz) for x, _, z in boundary]
+    width = (40+obj.location.y)*.00036
+    quads = [('#515365', [(x/sx, -.035, z/sz) for x,z in quad])
+             for quad in stroke(outline, width, True)]
+    polygon_mesh('ref_ink_'+obj.name, quads, obj)
+
+# One stationary mesh at soil level. The wind shader shears only raised vertices.
+rng = random.Random(174)
+tufts, roots = [], []
+for _ in range(280):
+    x, y = rng.uniform(-8, 8), rng.uniform(-22, 8)
+    if abs(x) < 1.55 and y > -6:
+        continue
+    if any((x-u)**2 + ((y-v)*.26)**2 < .7**2 for u,v in roots):
+        continue
+    roots.append((x, y))
+    h = rng.uniform(.13, .22)
+    w = h*rng.uniform(.36, .51)
+    if rng.random() < .55:
+        pts = [(-w,0), (w*rng.uniform(-.3,.3),h), (w,0)]
+    else:
+        pts = [(-2*w,0), (-w,h), (0,.12*h), (w,.76*h), (2*w,0)]
+        if rng.random() < .5:
+            pts = [(-u,z) for u,z in pts]
+    for quad in stroke(pts, .025):
+        tufts.append(('#53766D', [(x+u,y,max(0,z)) for u,z in quad]))
+polygon_mesh('ref_grass', tufts, None).location.z = -1.49
 
 scene=bpy.context.scene
 scene.frame_start=1
