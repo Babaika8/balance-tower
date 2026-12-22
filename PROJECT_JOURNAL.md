@@ -161,6 +161,18 @@ verdict, and consequence. Read this file before any substantial project work.
   advertising in Telegram and real-phone performance are not yet verified.
 - Publication target is the existing root GitHub Pages address used by Telegram.
   Existing publication history and the prior `/zen/` page must not be deleted.
+
+## Checkpoint 19 - Height-driven night and moon
+
+- The user reports no visible day/night change in the new Zen.
+- Initial interpretation was a timed cycle. The user clarified before release:
+  night must arrive as the camera climbs, and the sun should become the moon.
+  The timed change was not published and was replaced with height-driven light.
+- Day/dusk/night follows camera ascent, reaching night after 1800 logical pixels.
+  Camera ascent and physics are unchanged. The sun turns cool white; subtle
+  craters fade in on its own geometry, retaining the existing celestial motion.
+- Trees, ground, mountains and clouds follow the same night phase. Stone faces
+  lighten at night to preserve contrast; only their StyleBoxFlat colors change.
 - Consequence: this is the first deployable object-animation baseline. It does
   not modify stone physics. Further art passes should replace or refine actual
   Blender objects instead of returning to sliced PNG overlays or distortion.
@@ -306,3 +318,25 @@ verdict, and consequence. Read this file before any substantial project work.
 - Publication rule: source changes go to `main`; the root GitHub Pages build is
   the only Telegram deployment. The retired `/next/` prototype stays deleted.
 - User verdict: pending live Telegram review.
+
+## Checkpoint 20 - Gameplay audit fixes and reference garden light cycle
+
+- Checkpoints 18 and 19 appear above checkpoint 10. The latter was an
+  unpublished draft. This revision supersedes its lighting and stone renderer.
+- Coins now persist on award. Level and Perfect rewards are paid once per
+  height per run across ad restores. Empty/frozen stabilization and duplicate
+  boost purchases are blocked. Switching during play pauses for confirmation;
+  reload runs after input dispatch. Top ten names truncate separately from scores.
+- Rebuilt the editable Blender reference scene with 19 motion tracks: rooted
+  branch, nine flower clusters, three trees, six groups of grass. Hidden water
+  and banks omitted. Added separate window geometry. Zen alone gets shaded
+  flat stones, a contact shadow instead of a pedestal, drifting petals, high
+  clouds, stars and one solar/lunar disc. Camera and physics remain shared.
+- Light tracks camera altitude, not elapsed time: gold around 10, sunset 18,
+  twilight 25, night 33-60, sunrise to 100. Nominal levels use 56 px per stone.
+- Verified with temporary HOME and tools/test_gameplay.gd. Browser 390x844:
+  touch, cancel and confirm, wallet on switch, all three locations, ten long
+  names, simulated rewarded continue. Also reviewed 1024x690 and ten staged
+  camera heights, not a 100-stone playthrough. Actual phone and ads pending.
+- Keep the existing root URL and preserve /zen/ when publishing. Wait for
+  player feedback before changing the other two locations.

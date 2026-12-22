@@ -2,6 +2,7 @@
 import bpy
 import json
 import math
+import random
 from pathlib import Path
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
@@ -71,12 +72,13 @@ def pivot(name, location):
     return obj
 
 
-def sway(obj, amplitude, period, phase=0):
-    for frame in range(1, 721, 6):
-        obj.rotation_euler.y = math.sin((frame-1)/60 * math.tau/period + phase) * amplitude
+def sway(obj, amplitude, delay=0, response=1):
+    # A gust crosses the clearing; flexible tips follow the main branches.
+    for frame in range(1, 722, 6):
+        t = ((frame-1)/60 - delay) * math.tau/12
+        wind = .62*math.sin(2*t) + .28*math.sin(3*t-.6) + .14*math.sin(7*t+1)
+        obj.rotation_euler.y = amplitude * (wind + .15*math.sin((8+response)*t))
         obj.keyframe_insert(data_path='rotation_euler', frame=frame)
-    obj.rotation_euler.y = math.sin(phase)*amplitude
-    obj.keyframe_insert(data_path='rotation_euler', frame=721)
 
 
 # Same transforms and depths as Claude's scene. Only the mountain contours change.
@@ -105,6 +107,8 @@ for name, ident in [('mtn_far',26), ('mtn_near',28)]:
 
 # Architecture occupies a side bank, not the central stone lane.
 card('ref_pagoda',range(170,312,2),32,-3.9,-1.48,.0027,(9450,1703))
+card('ref_shoji_lower',[258,260,262,264],31.74,-3.9,-1.48,.0027,(9450,1703),color='#81534C')
+card('ref_shoji_upper',[208,210,212],31.74,-3.9,-1.48,.0027,(9450,1703),color='#A66850')
 card('ref_far_wood',range(34,130,2),48,-29,-1.5,.006,(7015,2260),color='#777582')
 
 # Foreground trees have rooted pivots. Each is an independently editable object.
@@ -115,36 +119,74 @@ for name,ids,depth,x,z,scale,origin,amp in [
 ]:
     root = pivot(name+'_root',(x,depth,z))
     card(name,ids,0,0,0,scale,origin,parent=root)
-    sway(root,amp,12)
+    sway(root,amp*3.1,(x+6)*.075)
 
-# Sakura branches are static, flowers move around points on those branches.
+# Keep the root planted. Flower clusters inherit the branch's motion.
 S=.00265
 OX, OY = 7085, 5000
 TX,TZ,DEPTH=-6.6,10.3,-3
-card('ref_sakura_trunk',[472],DEPTH,TX,TZ,S,(OX,OY))
+branch=pivot('ref_branch_root',(-6.55,DEPTH,-1.5))
+card('ref_sakura_trunk',[472],0,TX+6.55,TZ+1.5,S,(OX,OY),parent=branch)
+sway(branch,.016)
 blossoms = list(range(474,566,2)) + list(range(628,728,2))
-for k in range(6):
-    ids = [n for n in blossoms if int((sum(p[0] for loop in SHAPES['path'+str(n)]['loops'] for p in loop)/sum(len(loop) for loop in SHAPES['path'+str(n)]['loops'])-7000)/850)%6==k]
+def cluster(n):
+    xs=[p[0] for loop in SHAPES['path'+str(n)]['loops'] for p in loop]
+    return math.floor((sum(xs)/len(xs)-7000)/635)
+
+for k in sorted(set(map(cluster, blossoms))):
+    ids = [n for n in blossoms if cluster(n)==k]
     if not ids:
         continue
     points=[p for n in ids for loop in SHAPES['path'+str(n)]['loops'] for p in loop]
     cx=sum(p[0] for p in points)/len(points)
     cy=sum(p[1] for p in points)/len(points)-65
-    root=pivot('ref_blossom_joint_'+str(k),((cx-OX)*S+TX,DEPTH-.10,(cy-OY)*S+TZ))
+    root=pivot('ref_blossom_joint_'+str(k+2),((cx-OX)*S+TX+6.55,-.10,(cy-OY)*S+TZ+1.5))
+    root.parent=branch
     card('ref_sakura_flowers_'+str(k),ids,0,0,0,S,(cx,cy),parent=root,color=['#E5BDC9','#EDCAD4','#F3D7DD'][k%3])
-    sway(root,.018,12,k*.6)
+    sway(root,.061,.18+.08*k,2+k%3)
 
-# Ripple geometry sits on the horizontal water surface, with slow closed-loop motion.
-for k in range(5):
-    root=pivot('ref_ripple_root_'+str(k),(0,0,0))
-    geometry('ref_ripple_'+str(k),[132+2*k,144+2*k],lambda x,y,i:((x-10800)*.012,(y-1000)*.04,-1.47-k*.001),root,override='#B4AFBF')
-    for frame in (1,181,361,541,721):
-        root.location.y=math.sin((frame-1)/720*math.tau+k)*.35
-        root.keyframe_insert(data_path='location',frame=frame)
+# Small groups of tapered blades share a pivot at soil height, never the sky.
+rng=random.Random(174)
+def meadow(name, polygons, parent):
+    vertices, faces, palette, indices=[],[],[],[]
+    for color,points in polygons:
+        if color not in palette:
+            palette.append(color)
+        indices.append(palette.index(color))
+        faces.append(tuple(range(len(vertices),len(vertices)+len(points))))
+        vertices.extend(points)
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices,[],faces)
+    obj=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.parent=parent
+    for color in palette:
+        mesh.materials.append(material(color))
+    for poly,index in zip(mesh.polygons,indices):
+        poly.material_index=index
 
-# Side banks lie in the world floor; their straight far edges remain behind foliage.
-geometry('ref_bank_left',[164],lambda x,y,i:(-(x-10913)*.008-3.4,(y-1268)*.04-4,-1.46),override='#C99DAD')
-geometry('ref_bank_right',[164],lambda x,y,i:((x-10913)*.008+3.4,(y-1268)*.04-4,-1.46),override='#D4A4AD')
+for k in range(6):
+    blades,spots=[],[]
+    center=(k-2.5)*2.1
+    root=pivot('ref_meadow_root_'+str(k),(center,0,-1.49))
+    for _ in range(32):
+        x,y=rng.uniform(-1.04,1.04),rng.uniform(-22,8)
+        if abs(x+center)<1.9 and y>-6:
+            continue
+        h=rng.uniform(.09,.26)
+        for i in range(-2,3):
+            tip=h*rng.uniform(.6,1.3)*(1-.16*abs(i))
+            u=x+i*h*.15
+            c=rng.choice(['#739987','#699381','#A8C393','#BDD09C'])
+            blades.append((c,[(u-h*.11,y,0),(u+h*.11,y,0),(u+i*.24*h+.045,y,tip)]))
+        if rng.random()<.42:
+            u=x+.04
+            blades.append(('#FFE6BE',[(u-.035,y-.02,h),(u,y-.02,h+.052),(u+.035,y-.02,h),(u,y-.02,h-.052)]))
+        r=h*rng.uniform(.8,2.4)
+        spots.append((rng.choice(['#82A594','#9EBBA4']),[(x+center+math.cos(a)*r,y+math.sin(a)*r*.58,-1.488) for a in [i*math.tau/9 for i in range(9)]]))
+    meadow('ref_grass_'+str(k),blades,root)
+    meadow('ref_lawn_'+str(k),spots,None)
+    sway(root,.235,k*.16,3)
 
 scene=bpy.context.scene
 scene.frame_start=1
@@ -152,5 +194,5 @@ scene.frame_end=721
 scene.render.fps=60
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'zen_reference.blend'))
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'web/assets/zen_scene.glb'),export_format='GLB',export_animations=True,export_frame_range=True,export_force_sampling=True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT.parents[1]/'assets/skins/zen/reference/zen_scene.glb'),export_format='GLB',export_animations=True,export_frame_range=True,export_force_sampling=True,export_frame_step=3)
 print('SCENE_SAVED',len(bpy.data.objects),'objects',len(materials),'colors')

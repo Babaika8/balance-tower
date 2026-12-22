@@ -1,5 +1,13 @@
 # Zen animation decision ledger
 
+## Reference garden - checkpoint 20
+
+The approved garden now has rooted Blender motion, linked flower clusters,
+meadow groups, illuminated window panes and camera-driven sunset, night and
+dawn. Tested in the root game build with simulated camera heights 0 to 100.
+No new game path. Live target: https://babaika8.github.io/balance-tower/
+Player verdict pending. See PROJECT_JOURNAL.md, checkpoint 20.
+
 This file is the source of truth for Zen visual experiments. Read it before
 proposing, generating, implementing, or deploying another animation approach.
 

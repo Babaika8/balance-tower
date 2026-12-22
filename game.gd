@@ -44,9 +44,14 @@ var _dbg_snap: String = ""          # ВРЕМЕННО: данные после�
 var theme: Dictionary = {}
 
 var camera: Camera2D
+var zen_world: Node2D
 var score_label: Label
 var msg_label: Label
 var msg_scrim: ColorRect
+var ranking: VBoxContainer
+var switch_prompt: ColorRect
+var switch_confirm: Button
+var switch_opened_ms := 0
 var dust: CPUParticles2D
 
 # Параллакс-слои фона: каждый {node, art_w, art_h, drift, bottom_y, sway}.
@@ -104,6 +109,9 @@ var _airport_night: float = 0.0
 
 # --- Монеты и помощники (бусты) ---
 var coins: int = 0
+var paid_height := 0
+var paid_perfect := {}
+var stabilization: Timer
 var coins_label: Label
 var last_placed: RigidBody2D = null   # предыдущий уложенный блок (для Perfect/Магнита)
 var carrier_speed_mult: float = 1.0
@@ -229,8 +237,8 @@ func _setup_background() -> void:
 		_setup_airport()
 		return
 	if ZEN_START_PROTOTYPE:
-		var prototype := preload("res://zen_reference_world.gd").new()
-		add_child(prototype)
+		zen_world = preload("res://zen_reference_world.gd").new()
+		add_child(zen_world)
 		# Blender artwork replaces only Zen; gameplay and the other skins stay shared.
 		RenderingServer.set_default_clear_color(Color("92B2AC"))
 		return
@@ -1307,6 +1315,17 @@ func _setup_ui() -> void:
 	msg_label.add_theme_constant_override("line_spacing", 8)
 	msg_label.visible = false
 	layer.add_child(msg_label)
+	# Ten bounded rows fit the minimum 720 x 1280 canvas, even with long names.
+	ranking = VBoxContainer.new()
+	ranking.set_anchors_preset(Control.PRESET_CENTER)
+	ranking.offset_left = -312
+	ranking.offset_right = 312
+	ranking.offset_top = -285
+	ranking.offset_bottom = 285
+	ranking.add_theme_constant_override("separation", 6)
+	ranking.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ranking.hide()
+	layer.add_child(ranking)
 
 	if SHOW_DEBUG_HUD:
 		# ВРЕМЕННО: HUD позиций (жёлтый текст вверху-слева).
@@ -1420,14 +1439,72 @@ func _setup_ui() -> void:
 	continue_btn.add_theme_color_override("font_color", Color("FBF4E8"))
 	continue_btn.visible = false
 	layer.add_child(continue_btn)
+	_setup_switch_prompt(layer, bold)
+	stabilization = Timer.new()
+	stabilization.one_shot = true
+	stabilization.timeout.connect(_unfreeze_tower)
+	add_child(stabilization)
 
 	_update_score()
 	_update_coins()
 
+func _setup_switch_prompt(layer: CanvasLayer, bold: Font) -> void:
+	switch_prompt = ColorRect.new()
+	switch_prompt.process_mode = Node.PROCESS_MODE_ALWAYS
+	switch_prompt.color = Color(0.06, 0.05, 0.08, 0.84)
+	switch_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	switch_prompt.hide()
+	layer.add_child(switch_prompt)
+	var question := Label.new()
+	question.text = "Перейти в «%s»?\nБашня начнётся с нуля." % SKIN_NAMES[(skin + 1) % SKIN_COUNT]
+	question.add_theme_font_override("font", bold)
+	question.add_theme_font_size_override("font_size", 32)
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	question.position = Vector2(-340, -132)
+	question.size = Vector2(680, 112)
+	question.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	switch_prompt.add_child(question)
+	for confirm in [false, true]:
+		var button := Button.new()
+		button.text = "Перейти" if confirm else "Остаться"
+		button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		button.position = Vector2(12 if confirm else -292, 36)
+		button.size = Vector2(280, 90)
+		button.add_theme_font_override("font", bold)
+		button.add_theme_font_size_override("font_size", 32)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("785864") if confirm else Color("367568")
+		style.set_corner_radius_all(20)
+		button.add_theme_stylebox_override("normal", style)
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		switch_prompt.add_child(button)
+		if confirm:
+			switch_confirm = button
+	switch_prompt.gui_input.connect(_switch_input)
+
+func _switch_input(event: InputEvent) -> void:
+	if not ((event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or event is InputEventScreenTouch):
+		return
+	if not event.pressed:
+		return
+	switch_prompt.accept_event()
+	last_action_ms = Time.get_ticks_msec()
+	var elapsed := last_action_ms - switch_opened_ms
+	if slow_until_ms > switch_opened_ms:
+		slow_until_ms += elapsed
+	if continue_grace_until_ms > switch_opened_ms:
+		continue_grace_until_ms += elapsed
+	switch_prompt.hide()
+	get_tree().paused = false
+	if switch_confirm.get_global_rect().has_point(event.position):
+		_switch_skin()
+
 func _switch_skin() -> void:
 	skin = (skin + 1) % SKIN_COUNT
 	_save_skin()
-	get_tree().reload_current_scene()
+	# Don't detach controls while Godot is still dispatching the current touch.
+	get_tree().reload_current_scene.call_deferred()
 
 func _save_skin() -> void:
 	var f := FileAccess.open("user://skin.dat", FileAccess.WRITE)
@@ -1461,27 +1538,47 @@ func _save_coins() -> void:
 
 func _award_coins(n: int) -> void:
 	coins += n
+	_save_coins()
 	_update_coins()
+
+func _reward_placement(height: int) -> void:
+	# Continuing restores the tower, not the wallet. Pay each level once per run.
+	if height <= paid_height:
+		return
+	paid_height = height
+	_award_coins(1 + (height if height % 10 == 0 else 0))
 
 func _update_coins() -> void:
 	if coins_label:
 		coins_label.text = str(coins)
 
 # ---------- Помощники (бусты) ----------
+func _boost_active(kind: String) -> bool:
+	match kind:
+		"slow": return slow_until_ms > Time.get_ticks_msec()
+		"stabil": return not stabilization.is_stopped()
+		"magnet": return carrier != null and carrier.get_meta("magnet", false)
+	return false
+
+func _can_buy_boost(kind: String, cost: int) -> bool:
+	if state == State.GAME_OVER or coins < cost or _boost_active(kind):
+		return false
+	match kind:
+		"slow": return true
+		"magnet": return carrier != null
+		"stabil": return is_instance_valid(last_placed) and not last_placed.freeze
+	return false
+
 func _arm_boost(kind: String, cost: int) -> void:
-	if coins < cost:
+	if not _can_buy_boost(kind, cost):
 		return
+	coins -= cost
 	if kind == "slow":
-		coins -= cost
 		carrier_speed_mult = 0.42
 		slow_until_ms = Time.get_ticks_msec() + 6000     # 6 сек
 	elif kind == "stabil":
-		coins -= cost
 		_stabilize_tower()                                # гасим раскачку всей башни
 	elif kind == "magnet":
-		if carrier == null or carrier.get_meta("magnet", false):
-			return
-		coins -= cost
 		carrier.set_meta("magnet", true)
 		_tint_carrier(Color("8FB7FF"))                    # голубая подсветка
 	_update_coins()
@@ -1497,7 +1594,7 @@ func _stabilize_tower() -> void:
 			s.angular_damp = 14.0
 			s.linear_damp = 6.0
 			s.modulate = Color("BFE0FF")          # лёгкая голубая подсветка «успокоения»
-	get_tree().create_timer(1.8).timeout.connect(_unfreeze_tower)
+	stabilization.start(1.8)
 	# Большая вспышка-кольцо по башне.
 	var ring := Polygon2D.new()
 	ring.polygon = _circle_polygon(70, 28)
@@ -1537,12 +1634,8 @@ func _update_boost_buttons() -> void:
 		var b: Button = d["button"]
 		b.position = Vector2(x0 + i * step, vr.y - 132.0)
 		b.visible = state != State.GAME_OVER        # на гейм-овере прячем (там «Продолжить»)
-		var armed := false
-		if d["kind"] == "slow":
-			armed = slow_until_ms > Time.get_ticks_msec()
-		elif carrier:
-			armed = carrier.get_meta(d["kind"], false)
-		var ok := coins >= int(d["cost"]) and state != State.GAME_OVER and not armed
+		var armed := _boost_active(d["kind"])
+		var ok := _can_buy_boost(d["kind"], int(d["cost"]))
 		b.modulate = Color(1, 1, 1, 1) if ok else (Color("8FE3C0") if armed else Color(1, 1, 1, 0.4))
 
 func _setup_pedestal() -> void:
@@ -1559,7 +1652,11 @@ func _setup_pedestal() -> void:
 		ped_tex = _skin_tex("pedestal.png")
 	var stones_arr: Array = theme.get("stones", [])
 	if skin == 0 and ZEN_START_PROTOTYPE:
-		pass
+		var contact := Polygon2D.new()
+		contact.polygon = _ellipse_polygon(ssize.x * 0.54, 7.0, 40)
+		contact.color = Color("203638", 0.25)
+		contact.position.y = -28.0
+		ped.add_child(contact)
 	elif ped_tex:
 		var ped_sp := _sprite_scaled_to_width(ped_tex, ssize.x * 1.34)
 		ped_sp.position.y = -8.0
@@ -1723,9 +1820,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if now - last_action_ms < 200:
 		return
 	last_action_ms = now
-	# Тап по кнопке скина — переключаем скин, башню не трогаем.
+	if ad_pending:
+		return
 	if pos.x >= 0.0 and skin_button and skin_button.get_global_rect().has_point(pos):
-		_switch_skin()
+		if not stones.is_empty() and state != State.GAME_OVER:
+			switch_opened_ms = now
+			switch_prompt.show()
+			get_tree().paused = true
+		else:
+			_switch_skin()
 		return
 	# Тап по кнопке-помощнику (только в игре) — активируем, башню не трогаем.
 	if pos.x >= 0.0 and state != State.GAME_OVER:
@@ -1796,11 +1899,8 @@ func _on_stone_contact(_body: Node, stone: RigidBody2D) -> void:
 	# чтобы не присуждать за «момент касания», если блок потом сполз.
 	var below := last_placed
 	last_placed = stone
-	var reward := 1
-	if score % 10 == 0:
-		reward += score                        # рубеж высоты
-	_award_coins(reward)
-	get_tree().create_timer(0.35).timeout.connect(_check_perfect.bind(stone, below))
+	_reward_placement(score)
+	get_tree().create_timer(0.35, false).timeout.connect(_check_perfect.bind(stone, below, score))
 
 	_update_score()
 	_puff(Vector2(stone.global_position.x, stone.global_position.y + ssize.y / 2.0))
@@ -1816,7 +1916,7 @@ func _game_over(at: Vector2) -> void:
 	if carrier:
 		carrier.queue_free()
 		carrier = null
-	msg_label.text = _gameover_text("")
+	_show_result([])
 	msg_label.visible = true
 	msg_scrim.visible = true
 	# Кнопка «Продолжить» — если есть стабильный снимок (хотя бы один блок в башне).
@@ -1828,12 +1928,37 @@ func _game_over(at: Vector2) -> void:
 		JavaScriptBridge.eval("window.BT_finish && window.BT_finish(%d)" % score, true)
 		loading_lb = true
 
-func _gameover_text(board: String) -> String:
-	var t := "Башня упала!\nВысота: %d\n" % score
-	if board != "":
-		t += "\nТоп:\n" + board
-	t += "\nТап — заново"
-	return t
+func _show_result(entries: Array) -> void:
+	for row in ranking.get_children():
+		ranking.remove_child(row)
+		row.queue_free()
+	ranking.visible = not entries.is_empty()
+	msg_label.offset_bottom = -770 if ranking.visible else 0
+	msg_label.text = "Башня упала!\nВысота: %d\nТап — заново" % score
+	for entry in entries.slice(0, 10):
+		if not entry is Dictionary:
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.custom_minimum_size.y = 50
+		ranking.add_child(row)
+		var username := str(entry.get("username", "?")).strip_escapes().replace("\u2028", " ").replace("\u2029", " ")
+		for value in [str(row.get_index() + 1) + ".", username, str(int(entry.get("best_score", 0)))]:
+			var label := Label.new()
+			label.text = value
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			label.add_theme_font_size_override("font_size", 32)
+			label.add_theme_constant_override("outline_size", 5)
+			row.add_child(label)
+			if label.get_index() == 1:
+				label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				label.clip_text = true
+			else:
+				label.custom_minimum_size.x = 64
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				label.modulate = Color("FFE1A8")
 
 # Опрос результата лидерборда из JS (window.BT_lb заполняется асинхронно).
 func _poll_leaderboard() -> void:
@@ -1841,15 +1966,8 @@ func _poll_leaderboard() -> void:
 	if typeof(r) != TYPE_STRING or r == "":
 		return
 	loading_lb = false
-	var board := ""
 	var arr = JSON.parse_string(r)
-	if arr is Array:
-		var i := 1
-		for e in arr:
-			if e is Dictionary:
-				board += "%d. %s — %d\n" % [i, str(e.get("username", "?")), int(e.get("best_score", 0))]
-				i += 1
-	msg_label.text = _gameover_text(board)
+	_show_result(arr if arr is Array else [])
 
 func _restart() -> void:
 	for s in stones:
@@ -1861,6 +1979,11 @@ func _restart() -> void:
 		carrier = null
 	current_stone = null
 	score = 0
+	paid_height = 0
+	paid_perfect.clear()
+	stabilization.stop()
+	continue_grace_until_ms = 0
+	ranking.hide()
 	loading_lb = false
 	ad_pending = false
 	top_y = ground_top_y
@@ -1877,6 +2000,9 @@ func _restart() -> void:
 	_spawn_carrier()
 
 func _request_continue_ad() -> void:
+	loading_lb = false
+	ranking.hide()
+	msg_label.offset_bottom = 0
 	# «Продолжить» = посмотреть rewarded-ролик AdsGram, затем восстановить башню.
 	# Вне Telegram/без SDK рекламы нет — продолжаем сразу (чтобы работало в редакторе/превью).
 	if not OS.has_feature("web"):
@@ -2093,13 +2219,15 @@ func _perfect_fx(stone: RigidBody2D) -> void:
 		stw.tween_callback(star.queue_free)
 
 # Честная проверка Perfect — когда блок уже улёгся: сравниваем с блоком ПОД ним.
-func _check_perfect(stone: RigidBody2D, below: RigidBody2D) -> void:
+func _check_perfect(stone: RigidBody2D, below: RigidBody2D, height: int) -> void:
 	if state == State.GAME_OVER or not is_instance_valid(stone) or not stone.get_meta("placed", false):
 		return
 	var ref_x: float = below.global_position.x if is_instance_valid(below) else base_x
 	if absf(stone.global_position.x - ref_x) < PERFECT_THRESH and absf(stone.rotation) < PERFECT_ANGLE:
-		_award_coins(5)
-		_perfect_fx(stone)
+		if not paid_perfect.has(height):
+			paid_perfect[height] = true
+			_award_coins(5)
+			_perfect_fx(stone)
 		stone.angular_velocity = 0.0
 		stone.rotation = lerp(stone.rotation, 0.0, 0.4)
 
@@ -2216,25 +2344,48 @@ func _pick_stone() -> int:
 	# Diner — тип блина (0/1/2), Airport — тип чемодана (0/1/2).
 	return randi() % 3
 
-# Возвращает узел «кирпичика» башни: блинчик (Diner) или камень (Дзен, 3 вида).
+class ZenStone extends Node2D:
+	const PALETTE := ["354D50", "715563", "494768", "3D5A5D", "705044"]
+	var variant: int
+	var moonlight := 0.0
+
+	func _init(size: Vector2, index: int, light: float) -> void:
+		scale = size / Vector2(180, 56)
+		variant = index
+		add_to_group("zen_reference_stone_faces")
+		set_light(light)
+
+	func set_light(light: float) -> void:
+		moonlight = light
+		queue_redraw()
+
+	func _draw() -> void:
+		var base := Color(PALETTE[variant % PALETTE.size()])
+		var hue := base.lerp(base.lightened(0.54).lerp(Color("ACC8DF"), 0.33), moonlight)
+		var shoulder := float(variant % 5) * 2.0
+		var edge := PackedVector2Array([Vector2(-90, 4), Vector2(-88,-9), Vector2(-78,-20-shoulder*.5),
+			Vector2(-60,-27), Vector2(-37,-28), Vector2(52,-28), Vector2(72,-25),
+			Vector2(84,-16+shoulder), Vector2(90,1), Vector2(87,15), Vector2(78,24),
+			Vector2(58,28), Vector2(-60,28), Vector2(-78,24), Vector2(-87,15)])
+		draw_colored_polygon(edge, hue)
+		draw_colored_polygon(PackedVector2Array([edge[0],Vector2(-73,11),Vector2(-29,17),
+			Vector2(38,17),Vector2(70,13),edge[8],edge[9],edge[10],edge[11],edge[12],edge[13],edge[14]]), hue.darkened(0.25))
+		draw_colored_polygon(PackedVector2Array([edge[1],edge[2],edge[3],edge[4],edge[5],edge[6],
+			Vector2(40,-21),Vector2(-38,-19),Vector2(-67,-16)]), hue.lightened(0.28))
+		edge.append(edge[0])
+		draw_polyline(edge, Color("293044"), 2.2, true)
+		for i in 5:
+			var spot := Vector2((variant*31+i*47)%125-62, (variant*13+i*19)%21-10)
+			draw_circle(spot, 0.9 + (i%3)*0.55, hue.lightened(0.21), true, -1.0, true)
+
+
 func _stone_visual(size: Vector2, base: Color, idx: int) -> Node2D:
 	if skin == 1:
 		return _make_pancake(size, idx)
 	if skin == 2:
 		return _make_suitcase(size, idx)
 	if ZEN_START_PROTOTYPE:
-		var node := Node2D.new()
-		var face := Panel.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("715563") if idx % 2 else Color("354D50")
-		style.set_corner_radius_all(int(size.y * 0.34))
-		style.anti_aliasing = true
-		face.add_theme_stylebox_override("panel", style)
-		face.position = -size * 0.5
-		face.size = size
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		node.add_child(face)
-		return node
+		return ZenStone.new(size, idx, zen_world._night)
 	return _make_zen_stone(size, idx)
 
 # Блинчик 3 видов: 0 классический+клён, 1 шоколадный+сгущёнка (слева), 2 ягодный+джем.

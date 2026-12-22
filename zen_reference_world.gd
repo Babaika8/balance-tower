@@ -3,11 +3,19 @@ extends Node2D
 # Visual-only adapter. The complete game's Camera2D and RigidBody2D remain owners.
 const WORLD := preload("res://assets/skins/zen/reference/zen_scene.glb")
 const WORLD_PER_PIXEL := 2.6 / 180.0
+const STONE_HEIGHT := 56.0
+const NIGHT_PAINT := {"mtn_fuji": Color("394263"), "mtn_far": Color("454B68"),
+	"mtn_near": Color("30394F"), "ground_near": Color("2D4544")}
 const PHASES := [
-	[0.0, Color("92B2AC"), Color("CFD9CA"), Color("E8D9CF"), Color("FFF6E9")],
-	[100.0, Color("9DAFC0"), Color("CBC4D0"), Color("E5D4CA"), Color("FBF3E0")],
-	[200.0, Color("5E6796"), Color("9A7E9E"), Color("D98E72"), Color("FF9A5A")],
-	[300.0, Color("141B33"), Color("23264A"), Color("3A3560"), Color("E7E9F6")],
+	# Camera height in level stones, sky inks, disc, and night lighting.
+	[0.0, Color("7BBBC2"), Color("D9E7D1"), Color("FFE0BC"), Color("FFF9D5"), 0.0],
+	[10.0, Color("88ADC2"), Color("FFCE94"), Color("FFB18A"), Color("FFF2A5"), 0.0],
+	[18.0, Color("806C9F"), Color("F39B89"), Color("FFBE88"), Color("FFDA96"), 0.19],
+	[25.0, Color("393660"), Color("916C97"), Color("F19988"), Color("FFE2C1"), 0.60],
+	[33.0, Color("111937"), Color("303467"), Color("725384"), Color("FFF6E0"), 1.0],
+	[60.0, Color("0F1938"), Color("223D69"), Color("537B95"), Color("DEF5FA"), 1.0],
+	[79.0, Color("5F6495"), Color("ED9E9B"), Color("FFD7A0"), Color("FFF2CC"), 0.34],
+	[100.0, Color("6CA9C0"), Color("FBE5BF"), Color("FFD397"), Color("FFF9D5"), 0.0],
 ]
 const PAINT := {"mtn_fuji": Color("D5B9C4"), "mtn_far": Color("E1C9C8"),
 	"mtn_near": Color("AAA1B5"), "ground_near": Color("91AA9E")}
@@ -20,7 +28,13 @@ var _clouds: Array[Dictionary] = []
 var _fuji: Node3D
 var _sun: Node3D
 var _fuji_y := 0.0
-var _sun_y := 0.0
+var _stars: Node2D
+var _petals: Node2D
+var _flowers: Array[Node3D] = []
+var _night := 0.0
+var _last_height := -1.0
+var _lamps: Array[Dictionary] = []
+var _moon_material: StandardMaterial3D
 var _time := 0.0
 
 
@@ -43,6 +57,9 @@ func _ready() -> void:
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(sky)
+	_stars = Node2D.new()
+	canvas.add_child(_stars)
+	_stars.draw.connect(_draw_stars)
 
 	_viewport = SubViewport.new()
 	_viewport.name = "ReferenceZenViewport"
@@ -61,6 +78,7 @@ func _ready() -> void:
 	var world := WORLD.instantiate()
 	_viewport.add_child(world)
 	_prepare_world(world)
+	_add_moon_details()
 	_play_animations(world)
 	_camera = Camera3D.new()
 	_camera.fov = 24.0
@@ -77,6 +95,9 @@ func _ready() -> void:
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(view)
+	_petals = Node2D.new()
+	canvas.add_child(_petals)
+	_petals.draw.connect(_draw_petals)
 	var credit := Label.new()
 	credit.text = "Art: Freepik"
 	credit.add_theme_font_size_override("font_size", 12)
@@ -98,12 +119,24 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 			_fuji_y = node.position.y
 		if node_name == "sun":
 			_sun = node
-			_sun_y = node.position.y
+		if node_name.begins_with("ref_blossom_joint_"):
+			_flowers.append(node)
+		if node_name == "mtn_far":
+			node.scale.y *= 0.39
+		if node_name == "mtn_near":
+			node.scale.y *= 0.82
 		if node_name.begins_with("cloudhi_") or node_name.begins_with("cloudlo_"):
 			var high := node_name.begins_with("cloudhi_")
+			var index := node_name.get_slice("_", 1).to_int()
+			if high:
+				# A second, higher cloud bank comes into view above Fuji.
+				node.position.y = [62.0, 40.0, 79.0, 17.0, 45.0, 72.0, 15.0, 59.0, 32.0][index % 9]
+				node.scale.y = 0.54
+			else:
+				node.position.y = [11.0, 5.2, 8.0, 10.1, 4.0, 12.0, 5.0, 9.0][index % 8]
+				node.scale = Vector3(0.76, 0.48, 1.0)
 			_clouds.append({"node": node, "x": node.position.x,
-				"span": 45.0 if high else 36.0, "speed": (0.22 if high else 0.36) * randf_range(0.7, 1.3),
-				"phase": randf() * TAU, "breathe": randf_range(0.10, 0.19)})
+				"span": 45.0 if high else 36.0, "speed": (0.34 if high else 0.55) * (0.90 + index % 4 * 0.08)})
 	if node is MeshInstance3D:
 		for surface in node.mesh.get_surface_count():
 			var source := node.get_active_material(surface) as StandardMaterial3D
@@ -119,7 +152,11 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 			mat.vertex_color_use_as_albedo = false
 			mat.albedo_color = day
 			node.set_surface_override_material(surface, mat)
-			_materials.append({"mat": mat, "day": day, "name": node_name, "authored": authored})
+			var ink := {"mat": mat, "day": day, "name": node_name}
+			if node_name.begins_with("ref_shoji"):
+				_lamps.append(ink)
+			else:
+				_materials.append(ink)
 	for child in node.get_children():
 		_prepare_world(child, authored)
 
@@ -159,23 +196,110 @@ func _process(delta: float) -> void:
 	if _fuji:
 		_fuji.position.y = _fuji_y + 20.0 * smoothstep(16.0, 32.0, climb)
 	if _sun:
-		_sun.position.y = _sun_y + 122.0 * smoothstep(22.4, 48.0, climb)
-	var height := clampf(climb / 0.16, 0.0, 300.0)
-	var phase := mini(int(height / 100.0), 2)
-	var blend := (height - float(PHASES[phase][0])) / 100.0
-	var sky_mid: Color = PHASES[phase][2].lerp(PHASES[phase + 1][2], blend)
+		# The same disc stays above the ridge, even on very tall towers.
+		var rise := smoothstep(0.0, 27.0, climb)
+		_sun.position.y = climb + lerpf(14.0, 25.0, rise) + 10.0 * sin(rise * PI)
+		_sun.position.x = lerpf(29.0, 18.0, rise)
+		_sun.scale = Vector3.ONE * lerpf(0.54, 0.66, rise)
+	_apply_atmosphere(climb / WORLD_PER_PIXEL)
+	_stars.visible = _night > 0.08
+	if _stars.visible:
+		_stars.queue_redraw()
+	_petals.visible = climb < 22.0
+	if _petals.visible:
+		_petals.scale = view_size / Vector2(_viewport.size)
+		_petals.queue_redraw()
+	for lamp in _lamps:
+		var light := smoothstep(2.5, 10.0, climb) * (0.94 + 0.06 * sin(_time*2.7 + lamp.name.length()))
+		lamp.mat.albedo_color = lamp.day.lerp(Color("FFE29B"), light)
+	for cloud in _clouds:
+		var edge: float = maxf(cloud.span * 0.5, 8.0 + view_size.x / view_size.y * 31.0)
+		cloud.node.position.x = wrapf(cloud.x + _time * cloud.speed, -edge, edge)
+
+
+func _draw_stars() -> void:
+	var size := get_viewport().get_visible_rect().size
+	for i in 74:
+		var p := size * Vector2(fposmod(i * 0.75487766, 1.0), fposmod(i * 0.56984029, 0.83))
+		var strength := _night * _night * (0.66 + 0.28 * sin(i * 37.2 + _time * (1.0 + (i % 5) * 0.26)))
+		var ink := Color(1.0, 0.94, 0.79, strength)
+		_stars.draw_circle(p, 0.9 + (i % 4) * 0.48, ink)
+		if i % 9 == 3:
+			_stars.draw_line(p - Vector2(0, 6), p + Vector2(0, 6), ink, 1.3, true)
+			_stars.draw_line(p - Vector2(4, 0), p + Vector2(4, 0), ink, 1.3, true)
+
+
+func _draw_petals() -> void:
+	# Spawn at the animated flower joints, then fall in world space with the camera.
+	for i in _flowers.size() * 3:
+		var t := fposmod(_time / (7.5 + i % 4) + i * 0.618, 1.0)
+		var origin := _flowers[i % _flowers.size()].global_position
+		var wind := t * (2.5 + i % 3) + 0.42 * sin(t * 19.0 + i) * sin(t * PI)
+		var point := origin + Vector3(wind, (-1.5 - origin.y)*t, t*3.0)
+		var p := _camera.unproject_position(point)
+		var angle := t*12.0 + i
+		var radius := 0.0048 * _viewport.size.y
+		var a := Vector2.from_angle(angle) * radius
+		var b := a.orthogonal() * (0.45 + 0.23 * cos(angle*1.6))
+		var color := Color("FFB7C7").lerp(Color("FFE3DC"), float(i % 3)*0.45)
+		color.a = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.84, 1.0, t))
+		_petals.draw_colored_polygon(PackedVector2Array([p-a, p+b, p+a*.6+b*.7, p+a, p-b]), color)
+
+
+func _apply_atmosphere(climb_pixels: float) -> void:
+	# The accepted camera controls dusk and night, not a wall-clock timer.
+	var height := minf(climb_pixels / STONE_HEIGHT, 100.0)
+	if height == _last_height:
+		return
+	_last_height = height
+	var phase := 0
+	while phase < PHASES.size() - 2 and height > PHASES[phase + 1][0]:
+		phase += 1
+	var next := phase + 1
+	var blend := smoothstep(PHASES[phase][0], PHASES[next][0], height)
+	var night := lerpf(PHASES[phase][5], PHASES[next][5], blend)
+	_night = night
+	if _moon_material:
+		_moon_material.albedo_color = Color(0.49, 0.57, 0.70, smoothstep(0.27, 1.0, night) * 0.20)
+	var sky_mid: Color = PHASES[phase][2].lerp(PHASES[next][2], blend)
 	for index in 3:
-		_gradient.set_color(index, PHASES[phase][index + 1].lerp(PHASES[phase + 1][index + 1], blend))
+		_gradient.set_color(index, PHASES[phase][index + 1].lerp(PHASES[next][index + 1], blend))
 	for ink in _materials:
 		var color: Color = ink.day
 		if ink.name == "sun":
-			color = PHASES[phase][4].lerp(PHASES[phase + 1][4], blend)
+			color = PHASES[phase][4].lerp(PHASES[next][4], blend)
 		elif String(ink.name).begins_with("cloud"):
-			color = sky_mid.lightened(0.34)
+			var far := String(ink.name).begins_with("cloudhi")
+			color = sky_mid.lightened(lerpf(0.56 if far else 0.38, 0.12 if far else 0.04, night))
 		else:
-			color = color.lerp(Color("4B5479"), maxf(0.0, height - 130.0) / (280.0 if ink.authored else 240.0))
+			var night_color: Color = NIGHT_PAINT.get(ink.name, color * Color(0.40, 0.46, 0.66))
+			if ink.name == "mtn_far":
+				color = sky_mid.lerp(Color("C68D9E"), 0.48)
+			color = color.lerp(night_color, night)
 		ink.mat.albedo_color = color
-	for cloud in _clouds:
-		cloud.node.position.x = wrapf(cloud.x + _time * cloud.speed, -cloud.span * 0.5, cloud.span * 0.5)
-		cloud.node.scale.x = 1.0 + cloud.breathe * sin(_time * 0.21 + cloud.phase)
-		cloud.node.scale.z = 1.0 + cloud.breathe * 0.45 * sin(_time * 0.17 + cloud.phase * 1.7)
+	get_tree().call_group("zen_reference_stone_faces", "set_light", night)
+
+
+func _add_moon_details() -> void:
+	if not _sun:
+		return
+	_moon_material = StandardMaterial3D.new()
+	_moon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_moon_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_moon_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_moon_material.albedo_color = Color(0.49, 0.57, 0.70, 0.0)
+	for patch in [Vector3(-21, 12, 7), Vector3(-12, 19, 3.8), Vector3(-25, 1, 2.8),
+			Vector3(14, -21, 4.5), Vector3(20, -14, 2.2)]:
+		var mesh := ImmediateMesh.new()
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _moon_material)
+		for i in 32:
+			var a := TAU * i / 32.0
+			var b := TAU * (i + 1) / 32.0
+			mesh.surface_add_vertex(Vector3.ZERO)
+			mesh.surface_add_vertex(Vector3(cos(a), sin(a), 0) * patch.z)
+			mesh.surface_add_vertex(Vector3(cos(b), sin(b), 0) * patch.z)
+		mesh.surface_end()
+		var crater := MeshInstance3D.new()
+		crater.mesh = mesh
+		crater.position = Vector3(patch.x, patch.y, 0.2)
+		_sun.add_child(crater)
