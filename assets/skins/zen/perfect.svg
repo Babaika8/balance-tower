@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="120" viewBox="0 0 480 60">
+  <!-- 48 x 60 cells. The pen origin is (13,28); bonus strokes are smaller. -->
+  <defs>
+    <path id="letter0" d="M0 30 0 0 12 0 17 2 19 5 19 11 16 15 12 16 0 16"/>
+    <path id="letter1" d="M17 0 0 0 0 30 18 30 M0 15 14 15"/>
+    <path id="letter2" d="M0 30 0 0 12 0 17 2 19 5 19 10 16 14 12 15 0 15 M8 15 20 30"/>
+    <path id="letter3" d="M0 30 0 0 17 0 M0 15 13 15"/>
+    <path id="letter5" d="M20 4 16 1 11 0 5 2 1 7 0 15 1 23 5 28 11 30 16 29 20 26"/>
+    <path id="letter6" d="M0 0 21 0 M10 0 10 30"/>
+    <path id="letter7" d="M1 0 0 17 M0 29 0 30"/>
+    <path id="letter8" d="M0 15 18 15 M9 6 9 24"/>
+    <path id="letter9" d="M18 0 2 0 1 14 8 12 14 12 19 16 20 22 17 28 10 30 4 29 0 26"/>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(13 28)">
+      <use xlink:href="#letter0" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter0" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter0" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter0" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(61 28)">
+      <use xlink:href="#letter1" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(109 28)">
+      <use xlink:href="#letter2" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter2" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter2" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter2" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(157 28)">
+      <use xlink:href="#letter3" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter3" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter3" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter3" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(205 28)">
+      <use xlink:href="#letter1" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter1" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(253 28)">
+      <use xlink:href="#letter5" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter5" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter5" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter5" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(301 28)">
+      <use xlink:href="#letter6" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter6" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter6" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter6" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(349 28)">
+      <use xlink:href="#letter7" stroke="#293044" stroke-width="15" transform="translate(0 3.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter7" stroke="#293044" stroke-width="13" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter7" stroke="#EC98A2" stroke-width="8" transform="translate(0 2.5) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter7" stroke="#FFF7DF" stroke-width="8" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(397 28) scale(.76)">
+      <use xlink:href="#letter8" stroke="#293044" stroke-width="16.18" transform="translate(0 4.61) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter8" stroke="#293044" stroke-width="14.03" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter8" stroke="#EC98A2" stroke-width="8.63" transform="translate(0 3.29) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter8" stroke="#FFD475" stroke-width="8.63" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+    <g transform="translate(445 28) scale(.76)">
+      <use xlink:href="#letter9" stroke="#293044" stroke-width="16.18" transform="translate(0 4.61) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter9" stroke="#293044" stroke-width="14.03" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter9" stroke="#EC98A2" stroke-width="8.63" transform="translate(0 3.29) skewX(-6.84) translate(0 -15)"/>
+      <use xlink:href="#letter9" stroke="#FFD475" stroke-width="8.63" transform="translate(0 0) skewX(-6.84) translate(0 -15)"/>
+    </g>
+  </g>
+</svg>

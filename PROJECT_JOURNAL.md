@@ -405,3 +405,14 @@ verdict, and consequence. Read this file before any substantial project work.
   feedback on restart. Four automated 60 fps native drops gave four perfect
   hits and 24 total coins. Checked web touch placement at 390x844 and the
   wide view at 1024x690. Telegram device review pending.
+
+## Checkpoint 27 - Perfect frame cost on Mac
+
+- Report: the entire Mac game briefly stalls on a perfect placement.
+  Replaced repeated glyph outlines, caps and shadows with ten animated
+  regions of one imported SVG. Kept the per-letter wave and award timer.
+- A fixed-step Mac Metal sample measured 230 calls without the effect;
+  median calls during the effect went from 730 to 255. This is not a
+  Telegram WebView benchmark. Gameplay regression and four perfect throws
+  passed. The web build displayed the lettering and awarded six coins
+  for the first centred drop. Mac Telegram confirmation still needed.
