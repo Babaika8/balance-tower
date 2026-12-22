@@ -1,5 +1,11 @@
 # Zen animation decision ledger
 
+## Checkpoint 22 - rounded sakura
+
+Study 3 plus the original reference: simple angular wood, clustered circles,
+no individual petals drawn on the canopy. Verify actual motion of the branch
+and blossom joints together, not just exported clip counts or falling petals.
+
 ## Checkpoint 21 - rolled back at player request
 
 The five-section journey with illustrated scenery and summit gates was

@@ -29,6 +29,21 @@ func _test_gameplay() -> bool:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 
+	var zen = game.zen_world
+	if zen._flowers.is_empty():
+		push_error("Missing sakura joints.")
+		return false
+	var crown: Node3D = zen._flowers[0]
+	var branch: Node3D = crown.get_parent()
+	var start_branch := branch.rotation.z
+	var start_crown := crown.rotation.z
+	for player in zen._viewport.find_children("*", "AnimationPlayer", true, false):
+		if player.is_playing():
+			player.advance(1.0)
+	if is_equal_approx(start_branch, branch.rotation.z) or is_equal_approx(start_crown, crown.rotation.z):
+		push_error("Sakura branch or crown did not move after advancing all clips.")
+		return false
+
 	var initial: int = game.coins
 	game._award_coins(6)
 	_expect_coins("award", game.coins, initial + 6)

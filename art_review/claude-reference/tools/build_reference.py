@@ -121,29 +121,70 @@ for name,ids,depth,x,z,scale,origin,amp in [
     card(name,ids,0,0,0,scale,origin,parent=root)
     sway(root,amp*3.1,(x+6)*.075)
 
-# Keep the root planted. Flower clusters inherit the branch's motion.
-S=.00265
-OX, OY = 7085, 5000
-TX,TZ,DEPTH=-6.6,10.3,-3
-branch=pivot('ref_branch_root',(-6.55,DEPTH,-1.5))
-card('ref_sakura_trunk',[472],0,TX+6.55,TZ+1.5,S,(OX,OY),parent=branch)
-sway(branch,.016)
-blossoms = list(range(474,566,2)) + list(range(628,728,2))
-def cluster(n):
-    xs=[p[0] for loop in SHAPES['path'+str(n)]['loops'] for p in loop]
-    return math.floor((sum(xs)/len(xs)-7000)/635)
+# Rounded study 3, in the 390 x 844 portrait composition at three stones.
+# Place the drawing on the existing foreground plane, not on the screen.
+branch = pivot('ref_branch_root', (-6.55, -3, -1.5))
+sway(branch, .013)
 
-for k in sorted(set(map(cluster, blossoms))):
-    ids = [n for n in blossoms if cluster(n)==k]
-    if not ids:
-        continue
-    points=[p for n in ids for loop in SHAPES['path'+str(n)]['loops'] for p in loop]
-    cx=sum(p[0] for p in points)/len(points)
-    cy=sum(p[1] for p in points)/len(points)-65
-    root=pivot('ref_blossom_joint_'+str(k+2),((cx-OX)*S+TX+6.55,-.10,(cy-OY)*S+TZ+1.5))
-    root.parent=branch
-    card('ref_sakura_flowers_'+str(k),ids,0,0,0,S,(cx,cy),parent=root,color=['#E5BDC9','#EDCAD4','#F3D7DD'][k%3])
-    sway(root,.061,.18+.08*k,2+k%3)
+
+def on_branch(x, y, depth=0):
+    return ((x-195)*.0185+6.55, depth, (422-y)*.01855+5.15)
+
+
+# Tapered forks; continue down to the planted trunk on wide displays.
+forks = [
+    [(-156, 700, 55), (-119, 388, 46), (-99, 164, 32), (-93, 42, 16)],
+    [(-102, 205, 24), (-174, 116, 15), (-242, 123, 10), (-330, 69, 3)],
+    [(-180, 118, 8), (-198, 59, 5), (-163, 28, 2)],
+    [(-100, 147, 6), (-141, 65, 3), (-122, 38, 1)],
+    [(-247, 118, 5), (-264, 158, 3), (-307, 158, 1)],
+    [(-113, 281, 33), (-26, 218, 25), (53, 173, 17), (133, 173, 12),
+     (184, 126, 8), (239, 123, 5), (290, 82, 1)],
+    [(48, 174, 11), (55, 123, 9), (100, 91, 2)],
+    [(-10, 210, 14), (44, 238, 9), (109, 225, 4), (129, 204, 2)],
+    [(138, 168, 7), (174, 181, 4), (199, 177, 1)],
+    [(-102, 198, 12), (-49, 141, 9), (20, 131, 6), (49, 101, 2)],
+    [(62, 174, 2), (60, 152, 2), (84, 138, 2), (81, 114, 1)],
+    [(185, 128, 3), (207, 142, 2), (231, 122, 1)],
+]
+trunk = []
+for fork in forks:
+    left, right = [], []
+    for i, (x, y, width) in enumerate(fork):
+        a, b = fork[max(i-1, 0)], fork[min(i+1, len(fork)-1)]
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        radius = width / (2*math.hypot(dx, dy))
+        left.append((x-dy*radius, y+dx*radius))
+        right.append((x+dy*radius, y-dx*radius))
+    trunk.append(left + right[::-1])
+SHAPES['path_sakura'] = {'loops': trunk, 'color': SHAPES['path472']['color']}
+geometry('ref_sakura_trunk', ['_sakura'], lambda x,y,i: on_branch(x, y), branch)
+
+# Reuse intact circular sprays from the supplied vector, each on one wind joint.
+# Center, width, original SVG paths. Local SVG coordinates point upwards.
+sprays = [
+    (-85, 49, 66, [558, 560, 562, 564]),
+    (-41, 136, 60, [478, 494, 514]),
+    (26, 115, 98, [526, 528, 530, 532, 534, 536, 538, 540]),
+    (95, 98, 65, [474, 486, 502, 520]),
+    (165, 121, 76, [542, 544, 546, 548, 550, 552, 554, 556]),
+    (242, 87, 94, [674, 676, 678, 680, 682, 684]),
+    (307, 90, 67, [482, 488, 496, 498, 508, 510]),
+    (198, 172, 49, [628, 630, 632]),
+    (124, 208, 68, [634, 636, 638, 640, 642, 644, 646, 648]),
+    (8, 226, 82, [650, 652, 654, 656, 658, 660]),
+    (-155, 44, 111, [674, 676, 678, 680, 682, 684]),
+    (-223, 112, 93, [526, 528, 530, 532, 534, 536, 538, 540]),
+    (-319, 65, 113, [650, 652, 654, 656, 658, 660]),
+    (-296, 158, 58, [474, 486, 502, 520]),
+]
+for k, (x, y, width, ids) in enumerate(sprays):
+    xs, ys = zip(*(p for n in ids for loop in SHAPES['path'+str(n)]['loops'] for p in loop))
+    center = ((min(xs)+max(xs))/2, (min(ys)+max(ys))/2)
+    root = pivot('ref_blossom_joint_'+str(k+2), on_branch(x, y, -.08-k*.005))
+    root.parent = branch
+    card('ref_sakura_flowers_'+str(k), ids, 0, 0, 0, .0185*width/(max(xs)-min(xs)), center, parent=root)
+    sway(root, .061, .18+.08*k, 2+k%3)
 
 # Small groups of tapered blades share a pivot at soil height, never the sky.
 rng=random.Random(174)

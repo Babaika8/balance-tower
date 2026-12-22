@@ -168,6 +168,13 @@ func _play_animations(world: Node) -> void:
 			if animation_name == "RESET":
 				continue
 			var animation: Animation = original.get_animation(animation_name).duplicate()
+			# Imported clips include single-key rest poses for the other objects.
+			# Playing those together would reset the branch after each wind update.
+			for track in range(animation.get_track_count() - 1, -1, -1):
+				if animation.track_get_key_count(track) <= 1:
+					animation.remove_track(track)
+			if animation.get_track_count() == 0:
+				continue
 			animation.loop_mode = Animation.LOOP_LINEAR
 			var library := AnimationLibrary.new()
 			library.add_animation("motion", animation)

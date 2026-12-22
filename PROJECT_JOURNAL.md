@@ -347,3 +347,15 @@ verdict, and consequence. Read this file before any substantial project work.
   and asked to restore the previous version. No specific cause given.
 - Restored checkpoint 20 game sources (ec6f3e3) and the original web
   files (733a96e). Keep the garden and altitude-based light cycle.
+
+## Checkpoint 22 - Rounded sakura, original reference
+
+- Player chose portrait study 3, then supplied the original Freepik landscape.
+  Keep the third silhouette, angular forks and circular pale mauve sprays from
+  the supplied SVG. Four extra sprays extend the tree on wide screens.
+- Rebuilt the editable Blender scene and GLB. Godot added one-key rest poses
+  to unrelated clips, pinning the branch despite the authored keyframes.
+  Exclude these tracks when playing concurrent Zen clips. Regression checks
+  both branch and blossom rotation after all playing clips advance together.
+- Gameplay regression passed. Inspected staged mobile ascent and web touch
+  placement, plus motion on desktop. Telegram device review still pending.
