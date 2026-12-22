@@ -359,3 +359,13 @@ verdict, and consequence. Read this file before any substantial project work.
   both branch and blossom rotation after all playing clips advance together.
 - Gameplay regression passed. Inspected staged mobile ascent and web touch
   placement, plus motion on desktop. Telegram device review still pending.
+
+## Checkpoint 23 - Forest continuity and cartoon outlines
+
+- Extended the right forest floor from the fir bases to the near slope,
+  above the meadow. Moving just the tree roots skewed the silhouettes and
+  exposed orange wedges at dusk; that draft was not published.
+- Player likes the original cartoon stone outline. Keep it unchanged and
+  use a lighter line in the same hue for the rendered Zen landscape.
+- Checked mobile ascent including sunset and night, browser rendering and
+  gameplay regression. No gameplay or camera changes. Device review pending.

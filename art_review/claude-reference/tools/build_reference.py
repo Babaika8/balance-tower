@@ -109,7 +109,8 @@ for name, ident in [('mtn_far',26), ('mtn_near',28)]:
 card('ref_pagoda',range(170,312,2),32,-3.9,-1.48,.0027,(9450,1703))
 card('ref_shoji_lower',[258,260,262,264],31.74,-3.9,-1.48,.0027,(9450,1703),color='#81534C')
 card('ref_shoji_upper',[208,210,212],31.74,-3.9,-1.48,.0027,(9450,1703),color='#A66850')
-card('ref_far_wood',range(34,130,2),48,-29,-1.5,.006,(7015,2260),color='#777582')
+forest_ink = '#777582'
+card('ref_far_wood',range(34,130,2),48,-29,-1.5,.006,(7015,2260),color=forest_ink)
 
 # Foreground trees have rooted pivots. Each is an independently editable object.
 for name,ids,depth,x,z,scale,origin,amp in [
@@ -205,6 +206,12 @@ def meadow(name, polygons, parent):
         mesh.materials.append(material(color))
     for poly,index in zip(mesh.polygons,indices):
         poly.material_index=index
+
+# Bridge the right saddle in world space, just above the meadow. Both
+# ends overlap the silhouettes so the camera cannot see under the firs.
+meadow('ref_wood_floor', [(forest_ink, [
+    (2, 48, -1.42), (12, 48, -1.42), (12, 40.3, -1.42), (2, 40.3, -1.42)
+])], None)
 
 for k in range(6):
     blades,spots=[],[]

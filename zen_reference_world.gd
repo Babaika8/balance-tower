@@ -90,6 +90,7 @@ func _ready() -> void:
 	_camera.make_current()
 	var view := TextureRect.new()
 	view.texture = _viewport.get_texture()
+	view.material = _landscape_ink()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.stretch_mode = TextureRect.STRETCH_SCALE
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,6 +107,33 @@ func _ready() -> void:
 	credit.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	credit.position = Vector2(-100, -22)
 	canvas.add_child(credit)
+
+
+# Outline only the rendered landscape. UI, sky gradient, petals and stones
+# are separate canvas items and keep their original treatment.
+func _landscape_ink() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform vec4 ink : source_color = vec4(0.161, 0.188, 0.267, 1.0);
+
+float border(vec4 a, vec4 b) {
+	vec3 diff = abs(a.rgb - b.rgb);
+	return max(abs(a.a - b.a), max(diff.r, max(diff.g, diff.b)));
+}
+
+void fragment() {
+	vec2 d = TEXTURE_PIXEL_SIZE * 0.68;
+	vec2 cross_d = vec2(d.x, -d.y);
+	float x = border(texture(TEXTURE, UV - d), texture(TEXTURE, UV + d));
+	float y = border(texture(TEXTURE, UV - cross_d), texture(TEXTURE, UV + cross_d));
+	float line = smoothstep(0.025, 0.18, max(x, y));
+	COLOR = mix(COLOR, ink, 0.61 * line);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
 
 
 func _prepare_world(node: Node, authored: bool = false) -> void:
