@@ -340,3 +340,19 @@ verdict, and consequence. Read this file before any substantial project work.
   camera heights, not a 100-stone playthrough. Actual phone and ads pending.
 - Keep the existing root URL and preserve /zen/ when publishing. Wait for
   player feedback before changing the other two locations.
+
+## Checkpoint 21 - Continuous Zen ascent, stones 0-100
+
+- Player report: after roughly 30 stones only Fuji and the light cycle remained.
+  Combine travel, moving scenery and placement reactions in the existing game.
+- Retain the animated Blender garden. Add layered ridges and a snow peak to
+  the Blender source and GLB. Five illustrated Godot sections share camera
+  height, wind and lighting: village, gorge, temple, festival and summit.
+  Each draws only near the viewport. The summit doors open at score 100.
+- Placement and Perfect signals drive milestones, petals, flights and light
+  waves. Reset effects on restart. No changes to physics or reward calculations.
+- Checked headless gameplay tests, root web build at 390x844 and 1024x690,
+  location switching, simulated rewarded continue and staged 0-100 ascent.
+  The local 32-second video is a camera preview, not a played round.
+- Publish the root game only. Actual Telegram performance, real ads and
+  player review of the new build remain unverified.

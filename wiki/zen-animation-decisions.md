@@ -1,5 +1,14 @@
 # Zen animation decision ledger
 
+## Continuous ascent - checkpoint 21
+
+Keep the reference garden, but give the camera new landmarks past stone 30.
+Blender ridges sit behind five camera-linked illustrated sections. Motion
+continues between placements; milestone and Perfect effects are additive.
+Verify the moving cable car, temple lights, festival streamers and the gate
+opening at 100 in the root game, not the standalone /zen/ preview.
+Player verdict pending.
+
 ## Reference garden - checkpoint 20
 
 The approved garden now has rooted Blender motion, linked flower clusters,

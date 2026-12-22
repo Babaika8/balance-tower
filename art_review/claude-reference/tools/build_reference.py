@@ -188,6 +188,40 @@ for k in range(6):
     meadow('ref_lawn_'+str(k),spots,None)
     sway(root,.235,k*.16,3)
 
+# Receding ridges use the same projected horizon. The game advances their
+# parent transforms more slowly than the foreground as the player climbs.
+def cutout(name, depth, outline, inks):
+    shapes = []
+    for line, color, offset in zip(outline, inks, range(len(inks))):
+        points = [Vector((x, depth-offset*.05, z)) for x,z in line]
+        for tri in tessellate_polygon([points]):
+            shapes.append((color, [tuple(points[i] if isinstance(i,int) else i) for i in tri]))
+    meadow(name, shapes, None)
+
+for k,depth in enumerate([138,106,82]):
+    line = []
+    for j in range(321):
+        x = j-160
+        z = -7 - 5*k + 4*math.sin(x*.17+k*2) + 1.6*math.cos(.41*x-k)
+        z += 1.2*math.cos(.73*x+k)+rng.uniform(-.45,.45)
+        line.append((x,z))
+    line.extend([(160,-115),(-160,-115)])
+    cutout('ridge_'+str(k),depth,[line],['#858795'])
+
+# A fluted summit with light and shadow cut into its snow line.
+profile = [(-97,-55),(-59,-39),(-37,-28),(-20,-16),(-11,-7),(-5,0),
+           (5,.3),(12,-7),(19,-14),(37,-27),(57,-38),(97,-54),(97,-125),(-97,-125)]
+snow = [(-22,-17),(-11,-7),(-5,0),(5,.3),(12,-7),(19,-14),(24,-18),
+        (11,-11),(15,-17),(6,-10),(4,-12),(2,-6),(-2,-11),(-3,-8),(-12,-19),(-9,-12)]
+outlines = [profile]
+inks = ['#657ABC']
+for i in [-5,-3,-1,1,3,5]:
+    outlines.append([(i,-1),(i*7-4,-35),(i*6,-34),(i*2,-9)])
+    inks.append('#8196C2' if i>0 else '#495B91')
+outlines.extend([snow,[(-22,-17),(-11,-7),(-5,0),(0,0),(-12,-19),(-9,-12)]])
+inks.extend(['#FFEACC','#C0C9ED'])
+cutout('summit',206,outlines,inks)
+
 scene=bpy.context.scene
 scene.frame_start=1
 scene.frame_end=721
