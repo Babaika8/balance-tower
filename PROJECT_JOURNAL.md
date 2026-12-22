@@ -382,3 +382,12 @@ verdict, and consequence. Read this file before any substantial project work.
   while the upper stroke moved between x=136 and 142. Web portrait touch
   placement, desktop rendering and gameplay regression passed. Actual
   Telegram device and player feedback pending.
+
+## Checkpoint 25 - Blossom outlines against Fuji
+
+- The previous silhouette fix did not cover the pale sakura over the ridge.
+  Added a slightly expanded ink backing behind each blossom group, sharing
+  its wind joint. The pink discs cover internal edges within each group.
+- Checked all 14 joint pairs in the exported GLB, inspected the portrait
+  overlap at heights 10 and 11, and checked motion and wide layout in the
+  web build. Gameplay regression passed. Actual Telegram review pending.

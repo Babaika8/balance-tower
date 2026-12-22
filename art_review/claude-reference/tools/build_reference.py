@@ -181,13 +181,6 @@ sprays = [
     (-319, 65, 113, [650, 652, 654, 656, 658, 660]),
     (-296, 158, 58, [474, 486, 502, 520]),
 ]
-for k, (x, y, width, ids) in enumerate(sprays):
-    xs, ys = zip(*(p for n in ids for loop in SHAPES['path'+str(n)]['loops'] for p in loop))
-    center = ((min(xs)+max(xs))/2, (min(ys)+max(ys))/2)
-    root = pivot('ref_blossom_joint_'+str(k+2), on_branch(x, y, -.08-k*.005))
-    root.parent = branch
-    card('ref_sakura_flowers_'+str(k), ids, 0, 0, 0, .0185*width/(max(xs)-min(xs)), center, parent=root)
-    sway(root, .061, .18+.08*k, 2+k%3)
 
 def polygon_mesh(name, polygons, parent):
     vertices, faces, palette, indices=[],[],[],[]
@@ -207,6 +200,36 @@ def polygon_mesh(name, polygons, parent):
     for poly,index in zip(mesh.polygons,indices):
         poly.material_index=index
     return obj
+
+
+def blossom_spray(index, width, ids, joint):
+    loops = [loop for n in ids for loop in SHAPES['path'+str(n)]['loops']]
+    xs, ys = zip(*(point for loop in loops for point in loop))
+    cx, cy = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
+    scale = .0185*width/(max(xs)-min(xs))
+    # Put all pink discs in front of their shared ink backing. An individual
+    # ring on each disc would draw seams through the middle of the spray.
+    ink, flowers = [], []
+    for loop in loops:
+        xs, ys = zip(*loop)
+        ox, oy = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
+        grow = .014 / ((max(xs)-min(xs))/2)
+        points = [(x,y) for x,y in loop]
+        if math.dist(points[0], points[-1]) < .001:
+            points.pop()
+        ink.append(('#515365', [((x-cx)*scale+(x-ox)*grow, .002, (y-cy)*scale+(y-oy)*grow)
+                               for x,y in points]))
+        flowers.append((SHAPES['path'+str(ids[0])]['color'],
+                        [((x-cx)*scale, 0, (y-cy)*scale) for x,y in points]))
+    polygon_mesh('ref_ink_sakura_'+str(index), ink, joint)
+    polygon_mesh('ref_sakura_flowers_'+str(index), flowers, joint)
+
+
+for k, (x, y, width, ids) in enumerate(sprays):
+    root = pivot('ref_blossom_joint_'+str(k+2), on_branch(x, y, -.08-k*.005))
+    root.parent = branch
+    blossom_spray(k, width, ids, root)
+    sway(root, .061, .18+.08*k, 2+k%3)
 
 # Bridge the right saddle in world space, just above the meadow. Both
 # ends overlap the silhouettes so the camera cannot see under the firs.
