@@ -28,23 +28,6 @@ func _run() -> void:
 func _test_gameplay() -> bool:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
-	var route = game.zen_world.journey
-	if route.sections.size() != 5:
-		push_error("Missing one or more Zen landmarks.")
-		return false
-	for i in range(1, 6):
-		route.perfect(i,360,0)
-		if i == 3 and route.birds_at != route.t:
-			return false
-	if route.lights_at != route.t:
-		return false
-	route.placed(100)
-	route.advance(2, 99.0, 0, Vector2(720,1280), 100)
-	if route.gate != 1.0 or route.milestone != 100:
-		return false
-	game._restart()
-	if route.gate != 0.0 or not route.hits.is_empty() or route.streak != 0:
-		return false
 
 	var initial: int = game.coins
 	game._award_coins(6)

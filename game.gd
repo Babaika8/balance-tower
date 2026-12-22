@@ -1900,8 +1900,6 @@ func _on_stone_contact(_body: Node, stone: RigidBody2D) -> void:
 	var below := last_placed
 	last_placed = stone
 	_reward_placement(score)
-	if zen_world:
-		zen_world.journey.placed(score)
 	get_tree().create_timer(0.35, false).timeout.connect(_check_perfect.bind(stone, below, score))
 
 	_update_score()
@@ -1972,8 +1970,6 @@ func _poll_leaderboard() -> void:
 	_show_result(arr if arr is Array else [])
 
 func _restart() -> void:
-	if zen_world:
-		zen_world.journey.reset_run()
 	for s in stones:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -2042,8 +2038,6 @@ func _ad_unavailable() -> void:
 	msg_label.text = "Реклама недоступна\n\nТапни «Смотреть рекламу», чтобы попробовать ещё раз\nили тапни мимо — заново"
 
 func _continue_game() -> void:
-	if zen_world:
-		zen_world.journey.streak = 0
 	# Возобновляем с последнего стабильного состояния: убираем упавший/лишний блок,
 	# возвращаем остальные на сохранённые места и мягко успокаиваем башню.
 	var keep := {}
@@ -2234,8 +2228,6 @@ func _check_perfect(stone: RigidBody2D, below: RigidBody2D, height: int) -> void
 			paid_perfect[height] = true
 			_award_coins(5)
 			_perfect_fx(stone)
-			if zen_world:
-				zen_world.journey.perfect(height, stone.position.x, stone.position.y-start_cam_y)
 		stone.angular_velocity = 0.0
 		stone.rotation = lerp(stone.rotation, 0.0, 0.4)
 

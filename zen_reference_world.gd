@@ -27,8 +27,7 @@ var _materials: Array[Dictionary] = []
 var _clouds: Array[Dictionary] = []
 var _fuji: Node3D
 var _sun: Node3D
-var _ridges: Array[Node3D] = []
-var journey := preload("res://zen_journey.gd").new()
+var _fuji_y := 0.0
 var _stars: Node2D
 var _petals: Node2D
 var _flowers: Array[Node3D] = []
@@ -96,7 +95,6 @@ func _ready() -> void:
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(view)
-	canvas.add_child(journey)
 	_petals = Node2D.new()
 	canvas.add_child(_petals)
 	_petals.draw.connect(_draw_petals)
@@ -114,12 +112,11 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 	var node_name := String(node.name)
 	authored = authored or node_name.begins_with("ref_")
 	if node is Node3D:
-		if node_name == "mtn_fuji":
+		if node_name.begins_with("ref_bank_") or node_name.begins_with("ref_ripple_") or node_name == "fuji_snow":
 			node.visible = false
-		if node_name == "summit":
+		if node_name == "mtn_fuji":
 			_fuji = node
-		if node_name.begins_with("ridge_"):
-			_ridges.append(node)
+			_fuji_y = node.position.y
 		if node_name == "sun":
 			_sun = node
 		if node_name.begins_with("ref_blossom_joint_"):
@@ -145,7 +142,7 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 			var source := node.get_active_material(surface) as StandardMaterial3D
 			var mat := source.duplicate() as StandardMaterial3D if source else StandardMaterial3D.new()
 			var day := mat.albedo_color
-			if (authored or node_name == "summit") and mat.emission_enabled:
+			if authored and mat.emission_enabled:
 				day = mat.emission
 			elif PAINT.has(node_name):
 				day = PAINT[node_name]
@@ -196,23 +193,15 @@ func _process(delta: float) -> void:
 	var climb := maxf(0.0, float(game.start_cam_y) - game.camera.position.y) * WORLD_PER_PIXEL
 	_camera.position.y = 4.0 + climb
 	_camera.look_at(Vector3(0, _camera.position.y - 3.0, 0))
-	var height := climb / (WORLD_PER_PIXEL * STONE_HEIGHT)
-	# Distant slopes move more slowly than the route. Reveal the peak over the cloud line.
-	for ridge in _ridges:
-		var depth := String(ridge.name).right(1).to_int()
-		ridge.position.y = climb*(0.91-depth*.05)+1.2*depth
 	if _fuji:
-		_fuji.position = Vector3(-12+7*smoothstep(56,95,height),
-			climb-22+29*smoothstep(56,85,height)-15*smoothstep(86,104,height),0)
-		_fuji.scale = Vector3.ONE*(0.5+0.18*smoothstep(56,90,height))
+		_fuji.position.y = _fuji_y + 20.0 * smoothstep(16.0, 32.0, climb)
 	if _sun:
 		# The same disc stays above the ridge, even on very tall towers.
 		var rise := smoothstep(0.0, 27.0, climb)
-		_sun.position.y = climb + lerpf(14.0, 40.0, rise) + 9.0 * sin(height*.077)
-		_sun.position.x = 29.0-48*smoothstep(15,77,height)+27*smoothstep(79,100,height)
-		_sun.scale = Vector3.ONE * lerpf(0.51, 0.48, rise)
+		_sun.position.y = climb + lerpf(14.0, 25.0, rise) + 10.0 * sin(rise * PI)
+		_sun.position.x = lerpf(29.0, 18.0, rise)
+		_sun.scale = Vector3.ONE * lerpf(0.54, 0.66, rise)
 	_apply_atmosphere(climb / WORLD_PER_PIXEL)
-	journey.advance(delta, height, _night, view_size, game.score)
 	_stars.visible = _night > 0.08
 	if _stars.visible:
 		_stars.queue_redraw()
@@ -279,12 +268,6 @@ func _apply_atmosphere(climb_pixels: float) -> void:
 		var color: Color = ink.day
 		if ink.name == "sun":
 			color = PHASES[phase][4].lerp(PHASES[next][4], blend)
-		elif String(ink.name).begins_with("ridge_"):
-			var depth := String(ink.name).right(1).to_int()
-			color = sky_mid.lerp(Color("22304C"), 0.23+depth*0.17)
-			color = color.lerp([Color("515D97"), Color("35477A"), Color("243660")][depth],night)
-		elif ink.name == "summit":
-			color = color.lerp(color * Color(.67,.73,.92), night)
 		elif String(ink.name).begins_with("cloud"):
 			var far := String(ink.name).begins_with("cloudhi")
 			color = sky_mid.lightened(lerpf(0.56 if far else 0.38, 0.12 if far else 0.04, night))

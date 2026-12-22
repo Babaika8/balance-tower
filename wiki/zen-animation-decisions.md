@@ -1,13 +1,9 @@
 # Zen animation decision ledger
 
-## Continuous ascent - checkpoint 21
+## Checkpoint 21 - rolled back at player request
 
-Keep the reference garden, but give the camera new landmarks past stone 30.
-Blender ridges sit behind five camera-linked illustrated sections. Motion
-continues between placements; milestone and Perfect effects are additive.
-Verify the moving cable car, temple lights, festival streamers and the gate
-opening at 100 in the root game, not the standalone /zen/ preview.
-Player verdict pending.
+The five-section journey with illustrated scenery and summit gates was
+rejected. Keep checkpoint 20 as the baseline. Do not reapply 8462b2f.
 
 ## Reference garden - checkpoint 20
 
