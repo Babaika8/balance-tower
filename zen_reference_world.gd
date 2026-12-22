@@ -2,6 +2,8 @@ extends Node2D
 
 # Visual-only adapter. The complete game's Camera2D and RigidBody2D remain owners.
 const WORLD := preload("res://assets/skins/zen/reference/zen_scene.glb")
+const Feedback := preload("res://zen_feedback.gd")
+var feedback := Feedback.new()
 const WORLD_PER_PIXEL := 2.6 / 180.0
 const STONE_HEIGHT := 56.0
 const NIGHT_PAINT := {"mtn_fuji": Color("394263"), "mtn_far": Color("454B68"),
@@ -40,6 +42,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	add_child(feedback)
 	var canvas := CanvasLayer.new()
 	canvas.layer = -20
 	add_child(canvas)
@@ -297,19 +300,17 @@ func _draw_stars() -> void:
 
 func _draw_petals() -> void:
 	# Spawn at the animated flower joints, then fall in world space with the camera.
-	for i in _flowers.size() * 3:
-		var t := fposmod(_time / (7.5 + i % 4) + i * 0.618, 1.0)
+	for i in _flowers.size() * 2:
+		var t := fposmod(_time / (7.5 + i % 4) + i * 0.41421356, 1.0)
 		var origin := _flowers[i % _flowers.size()].global_position
 		var wind := t * (2.5 + i % 3) + 0.42 * sin(t * 19.0 + i) * sin(t * PI)
 		var point := origin + Vector3(wind, (-1.5 - origin.y)*t, t*3.0)
 		var p := _camera.unproject_position(point)
-		var angle := t*12.0 + i
-		var radius := 0.0048 * _viewport.size.y
-		var a := Vector2.from_angle(angle) * radius
-		var b := a.orthogonal() * (0.45 + 0.23 * cos(angle*1.6))
-		var color := Color("FFB7C7").lerp(Color("FFE3DC"), float(i % 3)*0.45)
-		color.a = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.84, 1.0, t))
-		_petals.draw_colored_polygon(PackedVector2Array([p-a, p+b, p+a*.6+b*.7, p+a, p-b]), color)
+		var angle := i*2.4 + t*5.0 + .62*sin(t*TAU*1.7 + i)
+		var radius := (.0059 + .0011*(i%3)) * _viewport.size.y
+		var fold := .74 + .26*cos(t*TAU*2.0 + i)
+		var alpha := smoothstep(0.0, .08, t) * (1.0 - smoothstep(.83, 1.0, t))
+		Feedback.petal(_petals, p, angle, radius, fold, alpha)
 
 
 func _apply_atmosphere(climb_pixels: float) -> void:

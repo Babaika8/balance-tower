@@ -1912,7 +1912,10 @@ func _on_stone_contact(_body: Node, stone: RigidBody2D) -> void:
 func _game_over(at: Vector2) -> void:
 	state = State.GAME_OVER
 	_save_coins()
-	_puff(at)
+	if zen_world:
+		zen_world.feedback.clear()
+	else:
+		_puff(at)
 	if carrier:
 		carrier.queue_free()
 		carrier = null
@@ -1970,6 +1973,8 @@ func _poll_leaderboard() -> void:
 	_show_result(arr if arr is Array else [])
 
 func _restart() -> void:
+	if zen_world:
+		zen_world.feedback.clear()
 	for s in stones:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -2107,79 +2112,18 @@ func _update_score() -> void:
 	score_label.text = "Высота: %d" % score
 
 func _puff(at: Vector2) -> void:
-	if skin == 0:
-		_zen_contact_fx(at)
+	if zen_world:
+		zen_world.feedback.play(at, false)
 		return
 	dust.global_position = at
 	dust.restart()
 	dust.emitting = true
 
-func _zen_contact_fx(at: Vector2) -> void:
-	var kind := randi() % 4
-	if kind == 0:
-		dust.amount = 7
-		dust.lifetime = 0.24
-		dust.initial_velocity_min = 10.0
-		dust.initial_velocity_max = 38.0
-		dust.scale_amount_min = 0.55
-		dust.scale_amount_max = 1.25
-		dust.color = Color(0.72, 0.66, 0.58, 0.26)
-		dust.global_position = at
-		dust.restart()
-		dust.emitting = true
-	elif kind == 1:
-		for i in range(4):
-			var petal := Polygon2D.new()
-			petal.polygon = PackedVector2Array([Vector2(0, -3), Vector2(5, 0), Vector2(0, 3), Vector2(-5, 0)])
-			petal.color = [Color("F3B4D3"), Color("FFD3E5"), Color("ECA0C8")][i % 3]
-			petal.position = at + Vector2(randf_range(-28.0, 28.0), randf_range(-4.0, 4.0))
-			petal.z_index = 42
-			add_child(petal)
-			var tw := petal.create_tween()
-			tw.set_parallel(true)
-			tw.tween_property(petal, "position", petal.position + Vector2(randf_range(-20.0, 20.0), randf_range(-24.0, -10.0)), 0.30).set_trans(Tween.TRANS_SINE)
-			tw.tween_property(petal, "rotation", randf_range(-1.2, 1.2), 0.30)
-			tw.tween_property(petal, "modulate:a", 0.0, 0.30).set_delay(0.04)
-			tw.set_parallel(false)
-			tw.tween_callback(petal.queue_free)
-	elif kind == 2:
-		var ring := Line2D.new()
-		ring.width = 2.0
-		ring.default_color = Color(1.0, 0.88, 0.56, 0.36)
-		var pts := PackedVector2Array()
-		for i in range(24):
-			var a := TAU * i / 24.0
-			pts.append(Vector2(cos(a) * 34.0, sin(a) * 5.0))
-		pts.append(pts[0])
-		ring.points = pts
-		ring.position = at
-		ring.z_index = 42
-		add_child(ring)
-		var tw := ring.create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(ring, "scale", Vector2(1.25, 1.25), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(ring, "modulate:a", 0.0, 0.22)
-		tw.set_parallel(false)
-		tw.tween_callback(ring.queue_free)
-	else:
-		for i in range(3):
-			var tick := Line2D.new()
-			tick.width = 3.0
-			tick.default_color = [Color(0.97, 0.84, 0.48, 0.42), Color(0.86, 0.90, 1.0, 0.32), Color(1.0, 0.72, 0.82, 0.34)][i]
-			var side := -1.0 if i == 0 else (1.0 if i == 1 else randf_range(-0.35, 0.35))
-			tick.points = PackedVector2Array([Vector2.ZERO, Vector2(side * randf_range(12.0, 24.0), randf_range(-18.0, -8.0))])
-			tick.position = at + Vector2(randf_range(-28.0, 28.0), randf_range(-2.0, 4.0))
-			tick.z_index = 42
-			add_child(tick)
-			var tw := tick.create_tween()
-			tw.set_parallel(true)
-			tw.tween_property(tick, "modulate:a", 0.0, 0.20)
-			tw.tween_property(tick, "position:y", tick.position.y - 8.0, 0.20)
-			tw.set_parallel(false)
-			tw.tween_callback(tick.queue_free)
-
 # Сочный фидбэк за точную укладку: всплывающая надпись «Perfect! +5».
 func _perfect_fx(stone: RigidBody2D) -> void:
+	if zen_world:
+		zen_world.feedback.play(stone.global_position, true)
+		return
 	for i in range(3):
 		var l := Label.new()
 		l.text = "Perfect!"

@@ -108,9 +108,10 @@ for name, ident in [('mtn_far',26), ('mtn_near',28)]:
         bpy.data.objects.remove(replacement, do_unlink=True)
 
 # Architecture occupies a side bank, not the central stone lane.
-card('ref_pagoda',range(170,312,2),32,-3.9,-1.48,.0027,(9450,1703))
-card('ref_shoji_lower',[258,260,262,264],31.74,-3.9,-1.48,.0027,(9450,1703),color='#81534C')
-card('ref_shoji_upper',[208,210,212],31.74,-3.9,-1.48,.0027,(9450,1703),color='#A66850')
+pagoda_frame = (-3.9, -1.48, .0027, (9450, 1703))
+pagoda = card('ref_pagoda', range(170,312,2), 32, *pagoda_frame)
+card('ref_shoji_lower',[258,260,262,264],31.74,*pagoda_frame,color='#81534C')
+card('ref_shoji_upper',[208,210,212],31.74,*pagoda_frame,color='#A66850')
 forest_ink = '#777582'
 card('ref_far_wood',range(34,130,2),48,-29,-1.5,.006,(7015,2260),color=forest_ink)
 
@@ -258,6 +259,23 @@ def stroke(points, width, closed=False):
         end_left, end_right = pairs[(i+1) % count]
         yield left, right, end_right, end_left
 
+
+# Behind all fills, only the outer half of the ink shows. Keep the gaps
+# beside the pillars open and leave windows, shading and stairs untraced.
+pagoda_ink = []
+px, pz, scale, (ox, oy) = pagoda_frame
+for ident in (
+    172, 174, 236, 220, 294,        # roofs and finial
+    198, 202, 200, 204, 206, 232,   # upper storey
+    170, 192, 194, 196,             # lower walls and projecting beams
+    178, 180, 182, 184, 186, 188,   # pillars
+    190, 238,                       # two-tier base
+):
+    for loop in SHAPES['path'+str(ident)]['loops']:
+        boundary = [((x-ox)*scale+px, (y-oy)*scale+pz) for x,y in loop]
+        for quad in stroke(boundary, .144, True):
+            pagoda_ink.append(('#19162B', [(x, 32.01, z) for x,z in quad]))
+polygon_mesh('ref_ink_pagoda', pagoda_ink, pagoda)
 
 # Bake contours into each moving silhouette so similar fills cannot erase its edge.
 # Measure the width after the game's non-uniform scaling of the cloud banks.

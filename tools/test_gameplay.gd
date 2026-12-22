@@ -85,6 +85,23 @@ func _test_gameplay() -> bool:
 	before = game.coins
 	game._reward_placement(10)
 	_expect_coins("height 10 after restart", game.coins, before + 11)
+
+	var stone := RigidBody2D.new()
+	game.add_child(stone)
+	stone.position = Vector2(game.base_x, game.ground_top_y - game.ssize.y * .5)
+	stone.set_meta("placed", true)
+	before = game.coins
+	game._check_perfect(stone, null, 1)
+	if not zen.feedback.visible or not zen.feedback.precise:
+		push_error("Missing Zen perfect feedback.")
+		return false
+	game._check_perfect(stone, null, 1)
+	_expect_coins("perfect paid once", game.coins, before + 5)
+	stone.queue_free()
+	game._restart()
+	if zen.feedback.visible:
+		push_error("Zen feedback persisted after restart.")
+		return false
 	return failures == 0
 
 

@@ -391,3 +391,17 @@ verdict, and consequence. Read this file before any substantial project work.
 - Checked all 14 joint pairs in the exported GLB, inspected the portrait
   overlap at heights 10 and 11, and checked motion and wide layout in the
   web build. Gameplay regression passed. Actual Telegram review pending.
+
+## Checkpoint 26 - Zen perfect hits, petals and pagoda
+
+- Replaced the three overlapping Perfect labels and random Zen contact
+  effects with a single outlined, hand-lettered PERFECT! +5, two pairs of
+  sparks and two petals. Ordinary landings only get two short impact marks.
+  No changes to physics, payout logic or the other two locations.
+- The same notched, inked petal now falls from the animated blossom joints
+  at lower density. Rebuilt the Blender scene with a separate dark silhouette
+  behind the pagoda roofs, upper storey, columns and base.
+- Gameplay regression passed, including one payout per height and clearing
+  feedback on restart. Four automated 60 fps native drops gave four perfect
+  hits and 24 total coins. Checked web touch placement at 390x844 and the
+  wide view at 1024x690. Telegram device review pending.
