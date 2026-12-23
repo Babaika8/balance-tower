@@ -109,6 +109,9 @@ var _airport_night: float = 0.0
 
 # --- Монеты и помощники (бусты) ---
 var coins: int = 0
+const CoinWallet := preload("res://coin_wallet.gd")
+var wallet: CoinWallet
+var boost_target: Node
 var paid_height := 0
 var paid_perfect := {}
 var stabilization: Timer
@@ -165,6 +168,16 @@ func _ready() -> void:
 	randomize()
 	_load_skin()
 	_load_coins()
+	if OS.has_feature("web"):
+		var account := CoinWallet.new()
+		if account.open(coins):
+			wallet = account
+			wallet.changed.connect(_wallet_changed)
+			wallet.purchased.connect(_wallet_purchased)
+			add_child(wallet)
+			_wallet_changed()
+		else:
+			account.free()
 	_load_theme()
 	_setup_background()
 	_setup_camera()
@@ -1532,11 +1545,20 @@ func _load_coins() -> void:
 			coins = maxi(0, f.get_32())
 
 func _save_coins() -> void:
+	if wallet:
+		return
 	var f := FileAccess.open("user://coins.dat", FileAccess.WRITE)
 	if f:
 		f.store_32(coins)
 
-func _award_coins(n: int) -> void:
+func _wallet_changed() -> void:
+	coins = wallet.shown_balance()
+	_update_coins()
+
+func _award_coins(n: int, height := 0) -> void:
+	if wallet:
+		wallet.enqueue("placement" if height > 0 else "perfect", height)
+		return
 	coins += n
 	_save_coins()
 	_update_coins()
@@ -1546,11 +1568,11 @@ func _reward_placement(height: int) -> void:
 	if height <= paid_height:
 		return
 	paid_height = height
-	_award_coins(1 + (height if height % 10 == 0 else 0))
+	_award_coins(1 + (height if height % 10 == 0 else 0), height)
 
 func _update_coins() -> void:
 	if coins_label:
-		coins_label.text = str(coins)
+		coins_label.text = str(coins) + ("..." if wallet and not wallet.online else "")
 
 # ---------- Помощники (бусты) ----------
 func _boost_active(kind: String) -> bool:
@@ -1561,8 +1583,13 @@ func _boost_active(kind: String) -> bool:
 	return false
 
 func _can_buy_boost(kind: String, cost: int) -> bool:
+	if wallet and (not wallet.online or wallet.pending_buy != ""):
+		return false
 	if state == State.GAME_OVER or coins < cost or _boost_active(kind):
 		return false
+	return _boost_applicable(kind)
+
+func _boost_applicable(kind: String) -> bool:
 	match kind:
 		"slow": return true
 		"magnet": return carrier != null
@@ -1572,7 +1599,24 @@ func _can_buy_boost(kind: String, cost: int) -> bool:
 func _arm_boost(kind: String, cost: int) -> void:
 	if not _can_buy_boost(kind, cost):
 		return
+	if wallet:
+		boost_target = carrier if kind == "magnet" else last_placed
+		wallet.enqueue(kind)
+		return
 	coins -= cost
+	_apply_boost(kind)
+	_update_coins()
+	_save_coins()
+
+func _wallet_purchased(_id: String, kind: String) -> void:
+	if state == State.GAME_OVER or _boost_active(kind) or not _boost_applicable(kind) \
+			or (kind == "magnet" and boost_target != carrier) \
+			or (kind == "stabil" and boost_target != last_placed):
+		wallet.pending_buy = ""  # Return the charge instead of applying to another stone.
+		return
+	_apply_boost(kind)
+
+func _apply_boost(kind: String) -> void:
 	if kind == "slow":
 		carrier_speed_mult = 0.42
 		slow_until_ms = Time.get_ticks_msec() + 6000     # 6 сек
@@ -1581,8 +1625,6 @@ func _arm_boost(kind: String, cost: int) -> void:
 	elif kind == "magnet":
 		carrier.set_meta("magnet", true)
 		_tint_carrier(Color("8FB7FF"))                    # голубая подсветка
-	_update_coins()
-	_save_coins()
 
 func _stabilize_tower() -> void:
 	# НЕ замораживаем — мягко УСПОКАИВАЕМ раскачку: гасим скорости и временно повышаем
@@ -1911,6 +1953,8 @@ func _on_stone_contact(_body: Node, stone: RigidBody2D) -> void:
 
 func _game_over(at: Vector2) -> void:
 	state = State.GAME_OVER
+	if wallet:
+		wallet.pending_buy = ""
 	_save_coins()
 	if zen_world:
 		zen_world.feedback.clear()
@@ -1973,6 +2017,8 @@ func _poll_leaderboard() -> void:
 	_show_result(arr if arr is Array else [])
 
 func _restart() -> void:
+	if wallet:
+		wallet.pending_buy = ""
 	if zen_world:
 		zen_world.feedback.clear()
 	for s in stones:

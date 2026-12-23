@@ -1,12 +1,15 @@
-// Balance Tower — бэкенд рекордов на Cloudflare Workers + D1.
+// Balance Tower — бэкенд рекордов и кошелька на Cloudflare Workers + D1.
 //
 // Маршруты:
 //   POST /api/score        { initData, score }  -> сохраняет лучший счёт
 //   GET  /api/leaderboard                       -> топ-10
+//   POST /api/wallet       { initData, events } -> баланс и решения по событиям
 //
 // Безопасность: счёт принимается только с валидной подписью Telegram WebApp
 // (initData проверяется HMAC по токену бота). Без этого любой мог бы прислать
 // произвольный рекорд.
+
+import { applyWalletEvents, normalizeEvents } from "./wallet.mjs";
 
 const MAX_SCORE = 100000; // защита от заведомо абсурдных значений
 
@@ -20,6 +23,9 @@ export default {
     }
 
     try {
+      if (url.pathname === "/api/wallet" && request.method === "POST") {
+        return await handleWallet(request, env, cors);
+      }
       if (url.pathname === "/api/score" && request.method === "POST") {
         return await handleScore(request, env, cors);
       }
@@ -32,6 +38,19 @@ export default {
     }
   },
 };
+
+async function handleWallet(request, env, cors) {
+  const body = await request.json().catch(() => null);
+  const events = normalizeEvents(body?.events);
+  if (!events || typeof body.initData !== "string") {
+    return json({ error: "bad request" }, 400, cors);
+  }
+  const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+  if (!Number.isSafeInteger(user?.id) || user.id <= 0) {
+    return json({ error: "invalid signature" }, 401, cors);
+  }
+  return json(await applyWalletEvents(env.DB, user.id, events), 200, cors);
+}
 
 async function handleScore(request, env, cors) {
   const body = await request.json().catch(() => null);

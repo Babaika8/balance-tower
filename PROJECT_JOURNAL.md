@@ -416,3 +416,22 @@ verdict, and consequence. Read this file before any substantial project work.
   Telegram WebView benchmark. Gameplay regression and four perfect throws
   passed. The web build displayed the lettering and awarded six coins
   for the first centred drop. Mac Telegram confirmation still needed.
+
+## Checkpoint 28 - Shared Telegram coins
+
+- Decision: add the phone and Mac balances once, then use one wallet
+  per verified Telegram ID across all locations. No change to scores.
+- Worker /api/wallet uses D1 event receipts, batched writes and server
+  boost prices. Apply server/wallet.sql before deploying this Worker.
+  The legacy balance is client-reported, not independently verifiable;
+  at most two positive imports per user. This is not an anti-cheat system.
+- coin_wallet.gd keeps per-account unsent operations locally, retries
+  the same IDs, polls every six seconds and on focus, and compensates
+  a purchase when the boost can no longer be applied. Outside Telegram
+  the game retains its local coins.dat behavior. Never clear game data
+  before importing each device. Do not copy server balances into coins.dat.
+- Passed gameplay regression, 9 Worker tests, local D1 emulation, two
+  isolated browser saves (50+70, lost reply, purchase to 85), and replay
+  of a 67-coin save after clearing test localStorage. D1 schema and Worker
+  deployed. Live leaderboard 200; unsigned wallet request 401. Live signed
+  migration must be confirmed by opening Telegram on both devices.
