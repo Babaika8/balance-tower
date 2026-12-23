@@ -107,15 +107,6 @@ func _ready() -> void:
 	_petals = Node2D.new()
 	canvas.add_child(_petals)
 	_petals.draw.connect(_draw_petals)
-	var credit := Label.new()
-	credit.z_index = 2
-	credit.text = "Art: Freepik"
-	credit.add_theme_font_size_override("font_size", 12)
-	credit.modulate = Color(0.20, 0.25, 0.24, 0.65)
-	credit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	credit.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	credit.position = Vector2(-100, -22)
-	canvas.add_child(credit)
 
 
 # Outline only the rendered landscape. UI, sky gradient, petals and stones
