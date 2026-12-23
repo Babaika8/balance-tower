@@ -17,6 +17,8 @@ Do not restart a rejected visual direction without materially new evidence.
 
 ## Build & deploy (manual, no CI)
 - Web build: `godot --headless --export-release "Web" build/web/index.html`
+  then `node tools/cache_web.mjs build/web` on the fresh export. Publish
+  index.js and index.html together with any changed wasm or pck.
 - Preview: run WITHOUT --headless, `BT_SHOT=hold` or `BT_SHOT=1` -> /tmp/bt_shot.png.
 - Frontend: copy `build/web` to `gh-pages`, force-push. Backend: `wrangler deploy`.
 

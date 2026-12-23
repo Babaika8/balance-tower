@@ -20,6 +20,7 @@ echo ">>> [1/2] сборка веб-экспорта (Godot headless)..."
 rm -rf build/web && mkdir -p build/web
 "$GODOT_BIN" --headless --import >/dev/null 2>&1 || true
 "$GODOT_BIN" --headless --export-release "Web" build/web/index.html
+node tools/cache_web.mjs build/web
 touch build/web/.nojekyll
 echo "    билд готов ($(du -sh build/web | cut -f1))"
 

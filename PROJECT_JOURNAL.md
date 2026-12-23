@@ -450,3 +450,18 @@ verdict, and consequence. Read this file before any substantial project work.
   previous live release finished downloading index.wasm at 20.52 / 13.24 s;
   progress reached 100% at 20.55 / 13.28 s. Repeated launch reused the
   pack, but transferred the 9.58 MB engine again. Not a phone network trace.
+
+## Checkpoint 30 - Reuse the web engine between launches
+
+- The normal HTTP cache repeatedly downloaded the unchanged engine. Added
+  tools/cache_web.mjs to the Web export process. It only changes the Godot
+  preloader and its script URL, not gameplay, the wallet or external SDKs.
+- Cache Storage keys are separate content hashes for the engine and pack.
+  Hits are checked before use. Misses stream into Godot while the browser
+  saves a copy. Denied storage falls back to fetching. Closing before the
+  browser finishes its write may require another download.
+- Local Chromium with HTTP caching disabled, separate windows: both files
+  on first load, neither on reopen, pack only on game update, engine only
+  after corrupting the saved engine, neither on subsequent reopen. Loading
+  with storage denied worked. Checked canvas and touches at 390x844 and
+  1024x690. Actual Telegram storage lifetime on iPhone still needs testing.

@@ -23,6 +23,9 @@ Everything is built in code; one scene.
 
 ## Build & deploy
 - Web build: `godot --headless --export-release "Web" build/web/index.html`
+  then `node tools/cache_web.mjs build/web` once per fresh export. Publish
+  index.js with index.html even when only index.pck changed. The loader
+  identifies the engine and pack separately by their content hashes.
 - Preview (run WITHOUT --headless, else blank): `BT_SHOT=hold` or `BT_SHOT=1`
   -> /tmp/bt_shot.png ; `BT_SKIN` overrides skin.
 - Frontend: copy `build/web` to `gh-pages`, force-push (GitHub Pages).
