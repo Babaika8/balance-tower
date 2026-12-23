@@ -142,7 +142,58 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 			loaded: 0,
 			done: false,
 		};
-		return fetch(file).then(function (response) {
+		async function fetchGameFile(file, size, versions) {
+  const version = versions[file];
+  if (!version) return fetch(file);
+  const url = new URL(file, document.baseURI);
+  url.searchParams.set("v", version);
+  const name = "balance-tower-v1:" + url.pathname;
+  let cache;
+  let timeout;
+  try {
+    // Storage may be blocked or slow in embedded browsers.
+    const lookup = async () => {
+      cache = await caches.open(name);
+      const hit = await cache.match(url.href);
+      if (!hit) return;
+      const bytes = await hit.arrayBuffer();
+      if (bytes.byteLength === size) {
+        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        const hex = Array.from(hash, n => n.toString(16).padStart(2, "0")).join("");
+        if (hex === version) return new Response(bytes, {
+          headers: { "Content-Type": file.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" }
+        });
+      }
+      await cache.delete(url.href);
+    };
+    const cached = await Promise.race([
+      lookup(),
+      new Promise(resolve => { timeout = setTimeout(resolve, 1500); })
+    ]);
+    if (cached) return cached;
+  } catch {
+    // A denied or evicted cache must never prevent a normal launch.
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const response = await fetch(url.href);
+  if (response.status === 206) throw new Error("Partial game download: " + file);
+  if (cache && response.status === 200) {
+    // Stream the original to Godot immediately. Only discard an older version
+    // after a successful write, and never touch another file's cache.
+    const store = async copy => {
+      const previous = await cache.keys();
+      await cache.put(url.href, copy);
+      for (const entry of previous) {
+        if (entry.url !== url.href) await cache.delete(entry);
+      }
+    };
+    store(response.clone()).catch(() => {});
+  }
+  return response;
+}
+		return fetchGameFile(file, fileSize, {"index.wasm":"26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6","index.pck":"9c85f8803d65fc8a4205a794c8032effba8c4b8475c984491b2ba81d9cee7002"}).then(function (response) {
 			if (!response.ok) {
 				return Promise.reject(new Error(`Failed loading file '${file}'`));
 			}
