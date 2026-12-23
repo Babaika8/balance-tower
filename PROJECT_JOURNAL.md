@@ -465,3 +465,17 @@ verdict, and consequence. Read this file before any substantial project work.
   after corrupting the saved engine, neither on subsequent reopen. Loading
   with storage denied worked. Checked canvas and touches at 390x844 and
   1024x690. Actual Telegram storage lifetime on iPhone still needs testing.
+
+## Checkpoint 31 - Beyond Fuji, the bay and rice terraces
+
+- Request: preserve the opening but let Fuji recede after 15-20 placements.
+  This is a continuous coast, not a restoration of the rejected checkpoint 21.
+- Kept the Blender garden and altitude lighting. Camera displacement reveals
+  the water behind the ridge, then hills, a lit pagoda, mill and rice paddies.
+  Custom Godot vector drawings in zen_coast.gd, zen_junk.gd and zen_pagoda.gd
+  keep moving independently of the climb. No changes to physics or other skins.
+- Checked simulated camera heights 0-120 and return to 0 at 390x844 and
+  1024x690, plus a 24-second accelerated portrait capture from 13 to 100.
+  Gameplay regression passed. Local release tested for browser startup and
+  touch with external SDKs mocked. Engine unchanged, cache_web applied.
+  Not a manual 100-stone run. Player verdict and Telegram device performance pending.

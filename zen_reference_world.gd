@@ -3,6 +3,8 @@ extends Node2D
 # Visual-only adapter. The complete game's Camera2D and RigidBody2D remain owners.
 const WORLD := preload("res://assets/skins/zen/reference/zen_scene.glb")
 const Feedback := preload("res://zen_feedback.gd")
+const Coast := preload("res://zen_coast.gd")
+var _coast := Coast.new()
 var feedback := Feedback.new()
 const WORLD_PER_PIXEL := 2.6 / 180.0
 const STONE_HEIGHT := 56.0
@@ -64,6 +66,8 @@ func _ready() -> void:
 	_stars = Node2D.new()
 	canvas.add_child(_stars)
 	_stars.draw.connect(_draw_stars)
+	# The opaque GLB silhouettes naturally mask the bay as the camera rises.
+	canvas.add_child(_coast)
 
 	_viewport = SubViewport.new()
 	_viewport.name = "ReferenceZenViewport"
@@ -104,6 +108,7 @@ func _ready() -> void:
 	canvas.add_child(_petals)
 	_petals.draw.connect(_draw_petals)
 	var credit := Label.new()
+	credit.z_index = 2
 	credit.text = "Art: Freepik"
 	credit.add_theme_font_size_override("font_size", 12)
 	credit.modulate = Color(0.20, 0.25, 0.24, 0.65)
@@ -192,7 +197,8 @@ func _prepare_world(node: Node, authored: bool = false) -> void:
 			else:
 				node.position.y = [11.0, 5.2, 8.0, 10.1, 4.0, 12.0, 5.0, 9.0][index % 8]
 				node.scale = Vector3(0.76, 0.48, 1.0)
-			_clouds.append({"node": node, "x": node.position.x,
+			_clouds.append({"node": node, "x": node.position.x, "y": node.position.y,
+				"altitude": (index * 5 % 8) * 2.6 - (1.0 if high else 4.0),
 				"span": 45.0 if high else 36.0, "speed": (0.34 if high else 0.55) * (0.90 + index % 4 * 0.08)})
 	if node_name == "ref_grass":
 		_grass = _grass_material()
@@ -260,10 +266,11 @@ func _process(delta: float) -> void:
 	if _viewport.size != target_size:
 		_viewport.size = target_size
 	var climb := maxf(0.0, float(game.start_cam_y) - game.camera.position.y) * WORLD_PER_PIXEL
+	var height := climb / (WORLD_PER_PIXEL * STONE_HEIGHT)
 	_camera.position.y = 4.0 + climb
 	_camera.look_at(Vector3(0, _camera.position.y - 3.0, 0))
 	if _fuji:
-		_fuji.position.y = _fuji_y + 20.0 * smoothstep(16.0, 32.0, climb)
+		_fuji.position.y = _fuji_y - 128.0 * smoothstep(15.0, 42.0, height)
 	if _sun:
 		# The same disc stays above the ridge, even on very tall towers.
 		var rise := smoothstep(0.0, 27.0, climb)
@@ -271,6 +278,8 @@ func _process(delta: float) -> void:
 		_sun.position.x = lerpf(29.0, 18.0, rise)
 		_sun.scale = Vector3.ONE * lerpf(0.54, 0.66, rise)
 	_apply_atmosphere(climb / WORLD_PER_PIXEL)
+	var moon_x := _camera.unproject_position(_sun.global_position).x / _viewport.size.x
+	_coast.travel(view_size, height, _time, _night, moon_x)
 	_stars.visible = _night > 0.08
 	if _stars.visible:
 		_stars.queue_redraw()
@@ -284,6 +293,9 @@ func _process(delta: float) -> void:
 	for cloud in _clouds:
 		var edge: float = maxf(cloud.span * 0.5, 8.0 + view_size.x / view_size.y * 31.0)
 		cloud.node.position.x = wrapf(cloud.x + _time * cloud.speed, -edge, edge)
+		# Above the pass the banks ride with the camera, clear of the water.
+		var lift := maxf(0.0, climb + cloud.altitude - cloud.y)
+		cloud.node.position.y = cloud.y + lift * smoothstep(15.0, 32.0, height)
 
 
 func _draw_stars() -> void:
