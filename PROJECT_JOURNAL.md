@@ -435,3 +435,18 @@ verdict, and consequence. Read this file before any substantial project work.
   of a 67-coin save after clearing test localStorage. D1 schema and Worker
   deployed. Live leaderboard 200; unsigned wallet request 401. Live signed
   migration must be confirmed by opening Telegram on both devices.
+
+## Checkpoint 29 - Wallet lifecycle and Godot loading diagnosis
+
+- Player confirmed equal balances. Removed six-second idle reads. Fetch on
+  entry, return and reconnection; submit purchases and rewards during play.
+  On hide send outstanding rewards via beacon, retain IDs until confirmed.
+  Old data on a second idle screen updates on return, not in real time.
+- Gameplay regression and 9 server tests passed. Two browser contexts with
+  simulated Telegram: no calls over 13 seconds idle, resume read 120, spend
+  35 on one and refocus the other to see 85. Hide during a placement sent
+  the receipt, resume replayed it, total stayed 86.
+- Diagnosis only, no loader changes: two Mac Chromium runs against the
+  previous live release finished downloading index.wasm at 20.52 / 13.24 s;
+  progress reached 100% at 20.55 / 13.28 s. Repeated launch reused the
+  pack, but transferred the 9.58 MB engine again. Not a phone network trace.
