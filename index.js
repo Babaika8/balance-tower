@@ -193,7 +193,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
   }
   return response;
 }
-		return fetchGameFile(file, fileSize, {"index.wasm":"26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6","index.pck":"8d79df7801859dbedff5ea2e19f3261647535f380aa7641e31582179f1bbcc41"}).then(function (response) {
+		return fetchGameFile(file, fileSize, {"index.wasm":"26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6","index.pck":"9eb898ec39a83f6009441b4dc38238ddcfbc9931c28bad78d140e1f9a22116ce"}).then(function (response) {
 			if (!response.ok) {
 				return Promise.reject(new Error(`Failed loading file '${file}'`));
 			}
