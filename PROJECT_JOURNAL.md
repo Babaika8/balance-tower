@@ -527,3 +527,12 @@ verdict, and consequence. Read this file before any substantial project work.
 - Gameplay and Zen transition tests passed. Reviewed simulated climb on
   portrait and wide layouts, recorded a 31 s selection at 428x800. Web
   startup and tap checked with SDK mocks. Telegram device verdict pending.
+
+## Checkpoint 36 - Autumn canopy at the screen edge
+
+- On a 428x800 camera pass near 212 stones, the next maple was culled
+  while its outer leaves still overlapped the visible tree. Increased
+  zen_autumn.gd's draw margin from 100 to 180 for branch reach and wind.
+- Matched before/after frames on a simulated 202-220 climb. The abrupt
+  loss of foliage no longer occurs. Gameplay, transitions and local Web
+  startup/tap passed. Not tested on a physical Telegram device.

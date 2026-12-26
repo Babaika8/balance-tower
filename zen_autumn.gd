@@ -25,7 +25,8 @@ func _draw() -> void:
 	for direction in [-1, 1]:
 		var x := side + 256
 		var golden: bool = direction < 0
-		while x < edge + 100:
+		# Allow for the outer branch, wind and tilted crown at 1.16x scale.
+		while x < edge + 180:
 			_maple(Vector2(x * direction, 745), 1.16, golden)
 			golden = not golden
 			x += 181
