@@ -115,7 +115,6 @@ func _draw() -> void:
 		var x := i * 15.0
 		hill.append(Vector2(x, _summit - 95 + 45 * cos((x - 50) * 0.013) + 23 * sin(x * 0.021)))
 	_fill_below(self, hill, _summit + 170, _color("97B39F", "334971"))
-	var side := _side()
 	var forest := PackedVector2Array()
 	for i in range(-ceili(_edge / 19.0), ceili(_edge / 19.0) + 1):
 		var x := i * 19.0
@@ -123,13 +122,21 @@ func _draw() -> void:
 		forest.append(Vector2(x, base))
 		forest.append(Vector2(x + 9, base - 52.0 - 41.0 * sin(i * 9.0)))
 	_fill_below(self, forest, _summit + 150, _color("497471", "243657"))
-	for i in [-1, 1]:
-		_pine(self, Vector2(side * 0.97 + i * _temple.scale.x * 116, _summit), 0.72)
+	if _temple.visible:
+		for i in [-1, 1]:
+			var x: float = _temple.position.x + i * _temple.scale.x * 116
+			# Bury the full base behind the curved ridge, including its downhill edge.
+			var foot := maxf(_hill_y(x - 20), _hill_y(x + 20)) + 3.0
+			_pine(self, Vector2(x, foot), 0.72)
 	var rise := PackedVector2Array()
 	for i in range(-ceili(_edge / 16.0), ceili(_edge / 16.0) + 1):
 		var x := i * 16.0
-		rise.append(Vector2(x, _summit + smoothstep(90.0, 340.0, absf(x - side)) * 78))
+		rise.append(Vector2(x, _hill_y(x)))
 	_fill_below(self, rise, maxf(_fields + 400, _summit + 200), _color("91B46F", "355476"))
+
+
+func _hill_y(x: float) -> float:
+	return _summit + smoothstep(90.0, 340.0, absf(x - _side())) * 78
 
 
 func _pine(c: Node2D, root: Vector2, size: float) -> void:
@@ -161,17 +168,21 @@ func _foreground() -> void:
 		wave.append(Vector2(wave[0].x, FRAME + 40))
 		_front.draw_colored_polygon(wave, ocean.lerp(deep, j * 0.2))
 	var light := _color("FFDF9E", "B0DEF2")
-	for i in 39:
-		var depth := fposmod(i * 0.617 + _time * 0.032, 1.0)
-		var y := _water + 780 * depth * depth
-		if y > FRAME:
-			continue
-		var x := _sun + (12 + 84 * depth) * sin(i * 14.2 + _time * 1.3)
-		var w := 13.0 + (31.0 + 16.0 * sin(_time * 2 + i)) * sin(depth * PI)
-		_front.draw_line(Vector2(x-w,y), Vector2(x+w,y), Color(light, (1.0-depth)*0.78), 3 + depth * 4, true)
+	# The far bank blocks the moon path. Keep a quiet strip next to the surf.
+	var reflection := smoothstep(80.0, 355.0, _summit - _water)
+	if reflection > 0.0:
+		for i in 22:
+			var depth := (i + 0.5) / 22.0
+			var y := _water + 36 + 710 * depth + 3 * sin(_time * 1.1 + i)
+			if y > FRAME:
+				break
+			var x := _sun + (16 + 84 * depth) * sin(i * 14.2 + _time * 0.54)
+			var w := 17.0 + (24.0 + 14.0 * sin(_time * 1.6 + i)) * sin(depth * PI)
+			var alpha := reflection * (1.0 - depth) * 0.74
+			_front.draw_line(Vector2(x-w,y), Vector2(x+w,y), Color(light, alpha), 3 + depth * 4, true)
 	for i in ceili(_edge * 0.17):
 		var x := _edge * 2 * (fposmod(i * 0.7236, 1.0) - 0.5) + sin(i + _time) * 10
-		var y := _water + 7 + fposmod(i * 0.451, 1.0) * 752
+		var y := _water + 55 + fposmod(i * 0.451, 1.0) * 704
 		var w := 16 + sin(_time * 1.6 + i) * 11
 		_front.draw_line(Vector2(x-w,y), Vector2(x+w,y), Color(light,0.36), 2.8, true)
 

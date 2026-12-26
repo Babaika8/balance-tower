@@ -479,3 +479,12 @@ verdict, and consequence. Read this file before any substantial project work.
   Gameplay regression passed. Local release tested for browser startup and
   touch with external SDKs mocked. Engine unchanged, cache_web applied.
   Not a manual 100-stone run. Player verdict and Telegram device performance pending.
+
+## Checkpoint 32 - Temple slope and surf
+
+- Player marked the pine bases at height 80 and stacked glints at height 59.
+  Bury each pine behind the downhill edge of the same sampled hill. Spread
+  moonlight evenly on the open sea and fade it as land blocks the reflection.
+  Ordinary ripples also keep clear of the surf.
+- Simulated heights including 59 and 80 at 428x800 and 1024x690, tested
+  gameplay and Web startup. Farmer redesigns are for review, not for release.
