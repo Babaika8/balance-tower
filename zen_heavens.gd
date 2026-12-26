@@ -14,8 +14,7 @@ func _ready() -> void:
 func animate() -> void:
 	_dragon.visible = height > 270
 	if _dragon.visible:
-		_dragon.fly(time, edge, height, night)
-		_dragon.modulate.a = smoothstep(270, 276, height)
+		_dragon.fly(time, edge, night)
 	_near.queue_redraw()
 
 
@@ -56,17 +55,16 @@ func _peaks() -> void:
 	# Draw the lower bank and gates in front of the passing dragon.
 	var rise := smoothstep(265, 300, height)
 	_peak(Vector2(-side, 663 + 296 * rise), 0.86, 1)
+	# Full-size kites take off behind the same moving cloud bank that hides the gates.
+	for i in 2:
+		var lift := smoothstep(257 + i * 6, 274 + i * 6, height)
+		var x := (side + 43 * sin(time * 0.53 + i)) * (1 if i == 0 else -1)
+		var y := 239 + 28 * sin(time * 0.89 + i) + 300 * i + 40 * (1.0 - rise)
+		_kite(Vector2(x, lerpf(1090 + 176 * rise, y, lift)), 0.93 if i == 0 else 0.66, time + i)
 	_near_cloud(968 + 176 * rise, 113, 0.7, tint("FFE4BC","A992AC"))
 	_peak(Vector2(side, 1024 + rise * 92), 1.12, -1)
 	_near_cloud(1280 + 115 * rise, 113, 1.0, tint("FFEFCB","B4B1CA"))
 	_near_cloud(1492 + 25 * rise, 138, 1.29, tint("FFF8DC","C8CBE0"))
-	if height > 260:
-		for i in 2:
-			var size := smoothstep(260 + i * 4, 268 + i * 4, height)
-			if size > 0.01:
-				var p := Vector2((side + 43 * sin(time * 0.53 + i)) * (1 if i == 0 else -1),
-					239 + 28 * sin(time * 0.89 + i) + 384 * i + 40 * (1.0 - rise))
-				_kite(p, size * (0.93 if i == 0 else 0.66), time + i)
 
 
 func _near_cloud(y: float, size: float, speed: float, color: Color) -> void:

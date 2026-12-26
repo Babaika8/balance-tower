@@ -4,40 +4,31 @@ const GOLD := Color("FFDC7B")
 const PAPER := Color("FFF1C2")
 const RED := Color("F44544")
 const FIREWORKS := [Color("F9B851"), Color("FF8392"), Color("8DE1D6")]
+var _launch_time := -1.0
 
 
 func celebrate(village: Node2D) -> void:
 	height = village.height
-	visible = height > 156.0 and height < 204.0
-	if not visible:
-		return
+	night = village.night
 	time = village.time
 	side = village.side
 	edge = village.edge
-	modulate.a = smoothstep(156.0, 165.0, height)
+	if height <= 160 or height >= 194:
+		_launch_time = -1.0
+	elif _launch_time < 0:
+		_launch_time = time
 	queue_redraw()
 
 
 func _draw() -> void:
-	# Let the last lanterns rise away, while the cable stays with the village.
-	var lift := smoothstep(160, 181, height)
-	var clear := smoothstep(185.0, 194.0, height)
-	var sky_offset := 900 * clear + 1600 * smoothstep(190.0, 207.0, height)
-	draw_set_transform(Vector2(0, -sky_offset), 0)
-	for i in 3:
-		var age := fposmod(time / 7.5 + i * 0.348, 1.0)
-		var center := Vector2(side * (-0.83 if i == 0 else (0.84 if i == 1 else -0.22)), 235 + 82 * i)
-		_firework(center, age, FIREWORKS[i], 145 - i * 18)
-	for i in ceili(edge / 45):
-		var rise := fposmod(i * 0.38197 + time * (0.039 + i % 4 * 0.006) + lift * 0.48, 1.0)
-		var x := edge * (1.9 * fposmod(i * 0.7236, 1.0) - 0.95) + 35 * sin(rise * TAU + i)
-		var pos := Vector2(x, 650 - 745 * rise - sky_offset)
-		var size := (0.52 + 0.14 * (i % 5)) * smoothstep(0, 0.18, rise)
-		if size > 0.04:
-			_sky_light(pos, size, i)
-	draw_set_transform(Vector2.ZERO, 0)
+	# The street and its decorations belong to the village even in daylight.
+	if _launch_time >= 0:
+		for i in 3:
+			var age := (time - _launch_time - i * 2.5) / 7.5
+			if age >= 0:
+				var x := side * (-0.83 if i == 0 else (0.84 if i == 1 else -0.22))
+				_firework(Vector2(x, 235 + 82 * i), fposmod(age, 1.0), FIREWORKS[i], 145 - i * 18)
 	_garland()
-	# The procession follows the near edge of the road.
 	for i in 4:
 		var pair := edge + 55.0 if i >= 2 else 0.0
 		var x := wrapf(time * 20.0 + (i % 2) * 72.0 + pair - side, -edge - 55, edge + 55)
@@ -63,16 +54,6 @@ func _firework(center: Vector2, age: float, color: Color, radius: float) -> void
 		draw_circle(p, 3.8 * fade, spark)
 
 
-func _sky_light(p: Vector2, size: float, i: int) -> void:
-	draw_set_transform(p, sin(time * 1.24 + i) * 0.14, Vector2.ONE * size)
-	draw_circle(Vector2.ZERO, 34, Color("FFAB4428"))
-	poly(PackedVector2Array([Vector2(-13,-21),Vector2(12,-21),Vector2(16,-15),
-		Vector2(10,18),Vector2(-10,18),Vector2(-16,-15)]), Color("FF984D"), 2.4)
-	line(Vector2(-5,12), Vector2(5,12), GOLD, 7)
-	draw_circle(Vector2(0,7), 5, PAPER)
-	draw_set_transform(Vector2.ZERO)
-
-
 func _garland() -> void:
 	var count := ceili(edge / 47)
 	var cable := PackedVector2Array()
@@ -81,15 +62,16 @@ func _garland() -> void:
 		cable.append(Vector2(x, 506 + cos(x * 0.0054) * 81 + 3 * sin(time + x * 0.01)))
 	draw_polyline(cable, INK, 4, true)
 	for i in range(count % 2, cable.size(), 2):
-		draw_set_transform(cable[i], sin(time * 1.65 + i * 0.28) * 0.115)
+		var sway := sin(time * 1.65 + (i - count) * 0.28) * 0.115
+		draw_set_transform(cable[i], sway)
 		line(Vector2.ZERO, Vector2(0, 77), INK)
 		line(Vector2(0, 68), Vector2(0, 86), RED, 5)
-		draw_circle(Vector2(0, 38), 41, Color("F858392C"))
+		draw_circle(Vector2(0, 38), 41, Color("F85839", 0.18 * night))
 		draw_rect(Rect2(-13,10,26,55), INK)
-		draw_set_transform(cable[i], sin(time * 1.65 + i * 0.28) * 0.115, Vector2(1,1.15))
+		draw_set_transform(cable[i], sway, Vector2(1,1.15))
 		draw_circle(Vector2(0, 32), 23, INK, true, -1, true)
 		draw_circle(Vector2(0, 32), 20, RED, true, -1, true)
-		draw_circle(Vector2(0, 32), 14, Color("FF873A"))
+		draw_circle(Vector2(0, 32), 14, tint("DC4546", "FF873A"))
 		for j in [-1,0,1]:
 			line(Vector2(-16,32 + j * 9), Vector2(16,32 + j * 9), Color("B93642"), 2)
 		draw_circle(Vector2(-7, 27), 4, GOLD)

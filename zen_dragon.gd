@@ -8,14 +8,26 @@ const MANE := Color("E85C3D")
 var _time: float
 var _head: float
 var _reverse: bool
+var _last_time := -1.0
 
 
-func fly(seconds: float, half_width: float, level: float, night: float) -> void:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_last_time = -1.0
+
+
+func fly(seconds: float, half_width: float, night: float) -> void:
 	_time = seconds
-	var span := 2.0 * half_width + 1080.0
-	var distance := seconds * 91 + (level - 265) * 6 + half_width
-	_head = fposmod(distance, span) - half_width - 140
-	_reverse = posmod(floori(distance / span), 2) == 1
+	# Start outside the frame on each climb. Turn only after the entire tail clears it.
+	if _last_time < 0.0:
+		_head = -half_width - 140.0
+		_reverse = false
+	else:
+		_head += (seconds - _last_time) * 91.0
+		if _head > half_width + 860:
+			_head = -half_width - 140.0
+			_reverse = not _reverse
+	_last_time = seconds
 	scale = Vector2(-1, 1) if _reverse else Vector2.ONE
 	modulate = Color.WHITE.lerp(Color("ACBCE7"), night * 0.7)
 	queue_redraw()

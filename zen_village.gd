@@ -10,6 +10,7 @@ var _paper: Color
 var _tiles: Color
 var _vermilion: Color
 var _grass: Color
+var _last_launch := INF
 
 
 func _draw() -> void:
@@ -19,6 +20,7 @@ func _draw() -> void:
 	_tiles = tint("526182", "383957")
 	_vermilion = tint("E75038", "B83948")
 	_grass = tint("A7CB69", "43686C")
+	_sky_lanterns()
 	_hills()
 	_hamlet()
 	_workshop(Vector2(-side, 1040))
@@ -26,7 +28,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_street()
 	var progress := fposmod(time / 13.0 + 0.27, 1.0)
-	_cart(lerpf(-edge - 140, edge + 140, progress))
+	# Wrap only after the rear wheel leaves and before the muzzle enters.
+	_cart(lerpf(-edge - 298, edge + 100, progress))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -52,6 +55,35 @@ func _shadow(origin: Vector2, radius: float) -> void:
 	draw_set_transform(origin, 0, Vector2(1, 0.09))
 	draw_circle(Vector2.ZERO, radius, Color("28243F48"))
 	draw_set_transform(origin)
+
+
+func _sky_lanterns() -> void:
+	# Stop launching before the next valley arrives. Carry the last flight above the frame.
+	if height < 182:
+		_last_launch = INF
+	elif is_inf(_last_launch):
+		_last_launch = time
+	var count := ceili((edge + 80) / 90)
+	var lift := smoothstep(182, 191, height) * 810 + 1600 * smoothstep(190, 207, height)
+	for i in range(-count, count + 1):
+		var phase := i * 0.38197 + minf(time, _last_launch) * (0.039 + posmod(i, 4) * 0.006)
+		var y := 680.0 - 1570.0 * fposmod(phase * 0.5, 1.0)
+		for j in 2:
+			var start := wrapf(y + j * 785, -890, 680) - lift - maxf(time - _last_launch, 0) * 34
+			if start < -50 - position.y / scale.y:
+				continue
+			var x := 90 * i + 35 * sin(start * 0.008 + i)
+			_sky_light(Vector2(x, start), 0.52 + 0.14 * posmod(i, 5), i)
+
+
+func _sky_light(p: Vector2, size: float, i: int) -> void:
+	draw_set_transform(p, sin(time * 1.24 + i) * 0.14, Vector2.ONE * size)
+	draw_circle(Vector2.ZERO, 34, Color("FFAB44", 0.16 * night))
+	poly(PackedVector2Array([Vector2(-13,-21),Vector2(12,-21),Vector2(16,-15),
+		Vector2(10,18),Vector2(-10,18),Vector2(-16,-15)]), Color("FF984D"), 2.4)
+	line(Vector2(-5,12), Vector2(5,12), GOLD, 7)
+	draw_circle(Vector2(0,7), 5, HOT)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _hills() -> void:
@@ -302,10 +334,90 @@ func _street() -> void:
 			line(stones[i-1] + Vector2(0,88), p + Vector2(-17,88), INK)
 
 
+func _donkey_leg(hip: Vector2, phase: float, coat: Color, front: bool) -> void:
+	# During stance the hoof travels back exactly as fast as the road passes.
+	var step := fposmod(phase, 1.0)
+	var swing := clampf((step - 0.6) / 0.4, 0.0, 1.0)
+	var lift := sin(PI * swing)
+	var reach := 24.0 - 80.0 * step + 80.0 * smoothstep(0.0, 1.0, swing)
+	var hoof := Vector2(hip.x + reach, -6.0 - 14.0 * lift)
+	var knee := hip.lerp(hoof, 0.54) + Vector2((3 + 9 * lift) * (1 if front else -1), 0)
+	for outline in [true, false]:
+		var color := INK if outline else coat
+		var extra := 6.0 if outline else 0.0
+		line(hip, knee, color, 13 + extra)
+		draw_circle(knee, 6.5 + extra * 0.5, color)
+		line(knee, hoof, color, 9 + extra)
+	draw_circle(hoof, 6, INK)
+	line(hoof + Vector2(-5,2), hoof + Vector2(10,2), INK, 8)
+
+
+func _donkey_head(origin: Vector2, beat: float, coat: Color) -> void:
+	var nod := 0.065 * sin(beat)
+	for ear in [1, -1]:
+		var root := Vector2(ear * 9, -15).rotated(nod)
+		var tilt := (0.18 if ear == 1 else -0.49) + 0.12 * sin(beat + ear)
+		draw_set_transform(origin + root, nod + tilt)
+		_shape([-5,4, -10,-23, -8,-37, -3,-45, 3,-44, 9,-30, 8,-16, 5,4], coat)
+		_shape([-3,-4, -6,-26, -2,-38, 4,-28, 3,-10], tint("F49B94", "C57689"), 0)
+	draw_set_transform(origin, nod)
+	_shape([-23,-6, -17,-19, -6,-24, 12,-22, 21,-13, 26,0, 39,10,
+			32,26, 10,27, -11,20, -22,10], coat, 4)
+	_shape([-21,-11, -25,-24, -15,-21, -11,-30, 9,-23, 16,-14, 3,-17, 5,-10], INK, 0)
+	draw_circle(Vector2(8,-3), 9, Color("FFF7DF"))
+	draw_circle(Vector2(11,-3), 6.5, INK)
+	draw_circle(Vector2(13,-6), 2.4, Color.WHITE)
+	line(Vector2(3,-14), Vector2(12,-16), INK, 3)
+	line(Vector2(-12,7), Vector2(-2,9), Color("EF9185"), 5)
+	_shape([7,15, 24,3, 37,4, 44,12, 43,22, 35,29, 18,29, 9,24],
+			tint("FFE6C0", "D6ABAD"))
+	draw_circle(Vector2(34,12), 3.4, INK)
+	draw_polyline(PackedVector2Array([Vector2(18,18), Vector2(22,22),
+			Vector2(31,23)]), INK, 3, true)
+	_beam(Vector2(24,2), Vector2(9,22), _vermilion, 4)
+	draw_circle(Vector2(11,19), 3, GOLD)
+
+
+func _donkey(ground: Vector2, stride: float) -> Vector2:
+	var beat := stride * TAU * 2.0
+	var bob := 2.0 * sin(beat)
+	var body := ground + Vector2(0, bob)
+	var coat := tint("ADB2C0", "8286A4")
+	var shade := tint("777D94", "565976")
+	_shadow(ground, 68)
+	_donkey_leg(Vector2(-29,-54 + bob), stride + 0.81, shade, false)
+	_donkey_leg(Vector2(28,-54 + bob), stride + 0.56, shade, true)
+	draw_set_transform(body + Vector2(-43,-69), 0.4 + 0.28 * sin(stride * TAU))
+	_beam(Vector2.ZERO, Vector2(-5,33), shade, 5)
+	_shape([-6,27, 1,34, 0,45, -11,55, -14,42], INK, 2)
+	draw_set_transform(ground)
+	_donkey_leg(Vector2(-32,-54 + bob), stride + 0.31, coat, false)
+	_donkey_leg(Vector2(31,-54 + bob), stride + 0.06, coat, true)
+	draw_set_transform(body)
+	_shape([9,-76, 8,-91, 16,-88, 17,-102, 24,-98, 30,-113, 48,-110, 30,-68], INK)
+	_shape([-49,-61, -46,-76, -34,-85, -18,-86, 5,-82, 16,-84, 36,-110,
+			56,-97, 49,-67, 43,-49, 29,-40, 4,-36, -22,-38, -40,-44], coat, 4)
+	_shape([-36,-52, -11,-47, 15,-48, 41,-60, 39,-49, 27,-42, 4,-38, -20,-40],
+			tint("EDE1D6", "B7A7BC"), 0)
+	line(Vector2(-35,-76), Vector2(-20,-78), Color("DCDCE0"), 5)
+	var ring := Vector2(23,-61)
+	_beam(Vector2(18,-85), Vector2(30,-41), _vermilion, 8)
+	_beam(ring, Vector2(47,-70), _vermilion, 6)
+	draw_circle(Vector2(46,-62), 7, INK)
+	draw_circle(Vector2(46,-62), 4.5, GOLD)
+	_donkey_head(body + Vector2(54, -102 + 2.5 * cos(beat)), beat, coat)
+	return body + ring
+
+
 func _cart(x: float) -> void:
 	var axle := Vector2(x, 1210)
 	_shadow(axle, 86)
-	_beam(Vector2(51,-35), Vector2(126,-54), _wood)
+	var hitch := _donkey(axle + Vector2(176,0), (x + 99.0) / 80.0) - axle
+	draw_set_transform(axle)
+	_beam(Vector2(51,-38), hitch, _wood, 7)
+	draw_circle(hitch, 9, INK)
+	draw_circle(hitch, 6, GOLD)
+	draw_circle(hitch, 2.5, INK)
 	# Straw-wrapped cargo, bound with two rope bands per bale.
 	for pos in [Vector2(-36,-79), Vector2(28,-79), Vector2(-5,-111)]:
 		draw_set_transform(axle + pos)

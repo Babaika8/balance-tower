@@ -20,7 +20,8 @@ func _check() -> void:
 	var ascent = world._ascent
 	var samples := {
 		99: ["coast"], 109: ["bamboo", "coast"], 121: ["bamboo"],
-		138: ["village", "bamboo"], 150: ["village"], 177: ["village", "festival"],
+		138: ["village", "bamboo", "festival"], 150: ["village", "festival"],
+		177: ["village", "festival"],
 		197: ["autumn", "village", "festival"], 211: ["autumn"],
 		230: ["snow", "autumn", "flakes"], 242: ["snow", "flakes"],
 		256: ["heavens", "snow", "flakes"], 269: ["heavens"],
@@ -46,5 +47,11 @@ func _check() -> void:
 			push_error("Height %s: expected %s, got %s" % [level, samples[level], active])
 			quit(1)
 			return
+		if level == 283:
+			var sky = ascent._scenes[0]
+			if sky._dragon._head + 100 >= -sky.edge or sky._dragon.modulate.a < 1:
+				push_error("Dragon must enter fully opaque from beyond the left edge")
+				quit(1)
+				return
 	print("PASS: Zen transitions, finale and restart")
 	quit(0)

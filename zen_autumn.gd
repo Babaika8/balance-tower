@@ -24,8 +24,10 @@ func _draw() -> void:
 	_maple(court + Vector2(-89, 806), 0.75, true)
 	for direction in [-1, 1]:
 		var x := side + 256
+		var golden: bool = direction < 0
 		while x < edge + 100:
-			_maple(Vector2(x * direction, 745), 1.16, sin(x) > 0)
+			_maple(Vector2(x * direction, 745), 1.16, golden)
+			golden = not golden
 			x += 181
 
 	draw_set_transform(Vector2.ZERO)

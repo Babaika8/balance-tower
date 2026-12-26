@@ -513,3 +513,17 @@ verdict, and consequence. Read this file before any substantial project work.
   a 50-second accelerated 428x800 capture. Not a manual 300-stone run.
   Local Web launch and tap checked with external SDKs mocked, cache_web
   applied, engine unchanged. Telegram device performance and verdict pending.
+
+## Checkpoint 35 - Continuous motion across the village and sky
+
+- Player spotted a self-driving cart, pop-in of the festival and sky objects,
+  and maples switching colour during zoom. Keep objects present or bring them
+  into frame by motion and occlusion rather than fading or growing in place.
+- Hitched an animated donkey to the cart. Keep the garland and walkers with
+  the village during daylight, light the lamps at dusk, launch paper lanterns
+  behind the ridge. Maples alternate by row index, not camera position.
+  Full-size kites lift from behind the clouds; dragon starts offscreen on
+  each climb and reverses only after the tail passes the far edge.
+- Gameplay and Zen transition tests passed. Reviewed simulated climb on
+  portrait and wide layouts, recorded a 31 s selection at 428x800. Web
+  startup and tap checked with SDK mocks. Telegram device verdict pending.
