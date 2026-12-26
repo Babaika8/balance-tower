@@ -3,6 +3,7 @@ extends Node2D
 # Same frame of reference as the portrait game, with extra coastline on wide screens.
 const Junk := preload("res://zen_junk.gd")
 const Pagoda := preload("res://zen_pagoda.gd")
+const Planter := preload("res://zen_planter.gd")
 const INK := Color("28243F")
 const FRAME := 1560.0
 var _edge := 0.0
@@ -16,6 +17,11 @@ var _fields := 0.0
 var _boats: Array[Junk] = []
 var _temple := Pagoda.new()
 var _front := Node2D.new()
+var _planters: Array[Planter] = [
+	Planter.new(Color("E75241"), Color("92384E")),
+	Planter.new(Color("5364C6"), Color("373A83")),
+	Planter.new(Color("F8B637"), Color("BF5B25")),
+]
 
 
 func _ready() -> void:
@@ -23,6 +29,8 @@ func _ready() -> void:
 	add_child(_temple)
 	add_child(_front)
 	_front.draw.connect(_foreground)
+	for planter in _planters:
+		_front.add_child(planter)
 
 
 func travel(view: Vector2, height: float, seconds: float, night: float, moon_x: float) -> void:
@@ -52,6 +60,7 @@ func travel(view: Vector2, height: float, seconds: float, night: float, moon_x: 
 		_temple.scale = Vector2.ONE * temple_size
 		_temple.light(night, seconds)
 	_fleet(pass_open)
+	_position_planters()
 	queue_redraw()
 	_front.queue_redraw()
 
@@ -303,41 +312,18 @@ func _terraces() -> void:
 		_front.draw_multiline(rice, crops, 3 + 0.6 * row, true)
 		if not gleam.is_empty():
 			_front.draw_multiline(gleam, _color("E1E6AB", "749FB0"), 3.0, true)
-		if row == 1 or row == 3 or row == 4:
-			var x := _side() * (1.0 if row == 3 else -1.0)
-			var feet := Vector2(x, _level(x, row) + 36 + row * 15)
-			var distance := smoothstep(55.0, 150.0, _water - feet.y)
-			if distance > 0.0:
-				_planter(feet, 0.54 + row * 0.15, row, distance)
 
 
-func _planter(feet: Vector2, size: float, row: int, distance: float) -> void:
-	var bend := 0.5 - 0.5 * cos(_time * (1.4 + row * 0.09) + row * 2.3)
-	var facing := -1 if row == 3 else 1
-	_front.draw_set_transform(feet, 0, Vector2(size * facing, size) * maxf(0.01,distance))
-	var hip := Vector2(-6, -46 + 9 * bend)
-	var neck := hip + Vector2(0,-42).rotated(0.20 + 1.1 * bend)
-	var hand := neck.lerp(Vector2(51, -6), 0.42 + 0.58 * bend)
-	var coat := _color("D55245", "C46658") if row != 3 else _color("51539A", "687CB0")
-	var skin := _color("EB9766", "BC7E66")
-	var straw := _color("F7C760", "E3AC69")
-	var head := neck + Vector2(4, -13)
-	_front.draw_line(Vector2(-23,3), Vector2(33,3), Color(INK,0.36), 5)
-	for dx in [-12,16]:
-		_front.draw_polyline(PackedVector2Array([hip, Vector2(dx + bend * 9, -23), Vector2(dx,0)]), INK, 11, true)
-	_front.draw_line(hip, neck, INK, 36, true)
-	_front.draw_line(hip, neck, coat, 29, true)
-	_front.draw_line(neck, hand, INK, 13, true)
-	_front.draw_line(neck, hand, skin, 7, true)
-	_front.draw_line(neck, neck.lerp(hand,0.57), coat, 16, true)
-	_front.draw_circle(head, 16, INK, true,-1,true)
-	_front.draw_circle(head + Vector2(6,2), 9, skin)
-	_front.draw_circle(head + Vector2(10,1), 2, INK)
-	var brim := Vector2(31, 0).rotated(bend * 0.25)
-	var hat := PackedVector2Array([head - brim, head + Vector2(3,-23), head + brim, head + Vector2(0,4)])
-	_front.draw_colored_polygon(hat, straw)
-	hat.append(hat[0])
-	_front.draw_polyline(hat, INK, 4.0, true)
-	for i in [-1,1]:
-		_front.draw_line(hand + Vector2(0,6), hand + Vector2(i * 7,-11), Color("406344"), 3.0)
-	_front.draw_set_transform(Vector2.ZERO, 0)
+func _position_planters() -> void:
+	# Keep the front worker above the boost buttons and clear of the surf.
+	for i in _planters.size():
+		var planter := _planters[i]
+		var row := i + 1
+		var facing := -1.0 if row == 2 else 1.0
+		var x := -facing * _side() * (1.12 if row == 3 else 0.96)
+		var feet := Vector2(x, _level(x, row) + 32 + row * 14)
+		var reveal := smoothstep(55.0, 150.0, _water - feet.y)
+		planter.visible = reveal > 0.01
+		if planter.visible:
+			var phase := _time / (4.4 - i * 0.33) + i * 0.36
+			planter.plant(feet, (0.72 + i * 0.135) * reveal, facing, phase, _night)

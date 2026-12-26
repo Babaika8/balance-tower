@@ -488,3 +488,13 @@ verdict, and consequence. Read this file before any substantial project work.
   Ordinary ripples also keep clear of the surf.
 - Simulated heights including 59 and 80 at 428x800 and 1024x690, tested
   gameplay and Web startup. Farmer redesigns are for review, not for release.
+
+## Checkpoint 33 - First farmer design, three coats
+
+- Player settled on design 01 only: conical hat, shaded face, pale scarf.
+  zen_planter.gd draws that silhouette in vermilion, indigo and golden yellow.
+  The three planting cycles are staggered. Use terraces 1-3 instead of 1, 3,
+  4 so the nearest worker is above the boost buttons.
+- Reviewed simulated climb at 428x800 and 1024x690, including 80 and 100,
+  plus a 6 s capture at height 88. Gameplay regression and Web startup passed.
+  Phone performance and user verdict pending.
