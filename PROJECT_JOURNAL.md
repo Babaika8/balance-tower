@@ -498,3 +498,18 @@ verdict, and consequence. Read this file before any substantial project work.
 - Reviewed simulated climb at 428x800 and 1024x690, including 80 and 100,
   plus a 6 s capture at height 88. Gameplay regression and Web startup passed.
   Phone performance and user verdict pending.
+
+## Checkpoint 34 - Beyond the terraces, Zen 100-300
+
+- Preserve the original climb through 100. Move the terraces down through
+  117 while the bamboo valley arrives behind them. The crafts village at 130
+  becomes the lantern festival at 160. Autumn falls and the monastery at
+  190 lead into winter springs at 220 and the sky gates at 250. The dragon
+  appears above 270. After 300 the animated sunrise stays; no gameplay cap.
+- zen_ascent.gd switches artwork by camera height. The shared sky controls
+  dusk, moonlight and dawn; hidden landscapes skip painting. No physics edits.
+- Gameplay regression and tools/test_zen_ascent.gd passed. Checked simulated
+  camera positions through 310 and reset on portrait and desktop; recorded
+  a 50-second accelerated 428x800 capture. Not a manual 300-stone run.
+  Local Web launch and tap checked with external SDKs mocked, cache_web
+  applied, engine unchanged. Telegram device performance and verdict pending.

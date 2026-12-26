@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 func travel(view: Vector2, height: float, seconds: float, night: float, moon_x: float) -> void:
-	visible = height > 15.0
+	visible = height > 15.0 and height < 117.0
 	if not visible:
 		return
 	# Once Fuji has left the bottom, draw the far shore over the GLB sky.
@@ -42,6 +42,7 @@ func travel(view: Vector2, height: float, seconds: float, night: float, moon_x: 
 	z_index = 1 if height >= 41.0 else 0
 	scale = Vector2.ONE * view.y / FRAME
 	position.x = view.x * 0.5
+	position.y = view.y * smoothstep(100.0, 117.0, height)
 	_edge = position.x / scale.x
 	_sun = (moon_x - 0.5) * _edge * 2.0
 	_time = seconds

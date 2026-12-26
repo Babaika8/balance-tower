@@ -4,6 +4,8 @@ extends Node2D
 const WORLD := preload("res://assets/skins/zen/reference/zen_scene.glb")
 const Feedback := preload("res://zen_feedback.gd")
 const Coast := preload("res://zen_coast.gd")
+const Ascent := preload("res://zen_ascent.gd")
+var _ascent := Ascent.new()
 var _coast := Coast.new()
 var feedback := Feedback.new()
 const WORLD_PER_PIXEL := 2.6 / 180.0
@@ -20,6 +22,18 @@ const PHASES := [
 	[60.0, Color("0F1938"), Color("223D69"), Color("537B95"), Color("DEF5FA"), 1.0],
 	[79.0, Color("5F6495"), Color("ED9E9B"), Color("FFD7A0"), Color("FFF2CC"), 0.34],
 	[100.0, Color("6CA9C0"), Color("FBE5BF"), Color("FFD397"), Color("FFF9D5"), 0.0],
+	[122.0, Color("75BDCA"), Color("D5EED0"), Color("FFDB91"), Color("FFFBD4"), 0.0],
+	[145.0, Color("9983B0"), Color("FFB28C"), Color("F78168"), Color("FFECA6"), 0.15],
+	[163.0, Color("362A61"), Color("AD6091"), Color("F28272"), Color("FFE4BF"), 0.68],
+	[178.0, Color("111937"), Color("383963"), Color("653E6A"), Color("FFF9DD"), 1.0],
+	[190.0, Color("182649"), Color("514E81"), Color("995E84"), Color("E0EBFF"), 0.92],
+	[205.0, Color("8885AE"), Color("FFD89E"), Color("FA9D69"), Color("FFECC2"), 0.13],
+	[214.0, Color("7BAFC3"), Color("FFE1AC"), Color("F3B582"), Color("FFF2C1"), 0.03],
+	[224.0, Color("53668E"), Color("BEAED5"), Color("FDC9BE"), Color("FDF4D8"), 0.45],
+	[242.0, Color("1D3358"), Color("6385AF"), Color("A4C9DA"), Color("E9F8FF"), 0.82],
+	[257.0, Color("242345"), Color("745982"), Color("E38C91"), Color("FBDFD5"), 0.78],
+	[277.0, Color("846597"), Color("F8A289"), Color("FFCF91"), Color("FFE59C"), 0.31],
+	[300.0, Color("68AAC2"), Color("FFE4AF"), Color("FFD4A0"), Color("FFF8C6"), 0.0],
 ]
 const PAINT := {"mtn_fuji": Color("D5B9C4"), "mtn_far": Color("E1C9C8"),
 	"mtn_near": Color("AAA1B5"), "ground_near": Color("91AA9E")}
@@ -66,6 +80,8 @@ func _ready() -> void:
 	_stars = Node2D.new()
 	canvas.add_child(_stars)
 	_stars.draw.connect(_draw_stars)
+	_ascent.z_index = 1
+	canvas.add_child(_ascent)
 	# The opaque GLB silhouettes naturally mask the bay as the camera rises.
 	canvas.add_child(_coast)
 
@@ -268,9 +284,16 @@ func _process(delta: float) -> void:
 		_sun.position.y = climb + lerpf(14.0, 25.0, rise) + 10.0 * sin(rise * PI)
 		_sun.position.x = lerpf(29.0, 18.0, rise)
 		_sun.scale = Vector3.ONE * lerpf(0.54, 0.66, rise)
+		if height > 100.0:
+			# Set behind the village; let the disc rise again over the last cloud bank.
+			var sunset := smoothstep(122.0, 153.0, height) - smoothstep(153.0, 176.0, height)
+			var dawn := smoothstep(235.0, 260.0, height) - smoothstep(260.0, 300.0, height)
+			_sun.position.y += 15 * smoothstep(100.0, 122.0, height) - 74 * sunset - 90 * dawn
+			_sun.position.x -= 51 * smoothstep(156.0, 225.0, height)
 	_apply_atmosphere(climb / WORLD_PER_PIXEL)
 	var moon_x := _camera.unproject_position(_sun.global_position).x / _viewport.size.x
 	_coast.travel(view_size, height, _time, _night, moon_x)
+	_ascent.travel(view_size, height, _time, _night)
 	_stars.visible = _night > 0.08
 	if _stars.visible:
 		_stars.queue_redraw()
@@ -286,7 +309,8 @@ func _process(delta: float) -> void:
 		cloud.node.position.x = wrapf(cloud.x + _time * cloud.speed, -edge, edge)
 		# Above the pass the banks ride with the camera, clear of the water.
 		var lift := maxf(0.0, climb + cloud.altitude - cloud.y)
-		cloud.node.position.y = cloud.y + lift * smoothstep(15.0, 32.0, height)
+		var clear_sky := 14.0 * smoothstep(251.0, 275.0, height)
+		cloud.node.position.y = cloud.y + lift * smoothstep(15.0, 32.0, height) + clear_sky
 
 
 func _draw_stars() -> void:
@@ -318,7 +342,7 @@ func _draw_petals() -> void:
 
 func _apply_atmosphere(climb_pixels: float) -> void:
 	# The accepted camera controls dusk and night, not a wall-clock timer.
-	var height := minf(climb_pixels / STONE_HEIGHT, 100.0)
+	var height := minf(climb_pixels / STONE_HEIGHT, PHASES[-1][0])
 	if height == _last_height:
 		return
 	_last_height = height
